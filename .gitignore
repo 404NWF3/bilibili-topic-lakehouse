@@ -1,0 +1,44 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.uv-cache/
+
+# Local lakehouse runtime files
+data/dropzone/**/*.csv
+logs/
+models/
+.runtime/
+metastore_db/
+derby.log
+
+# Bilibili crawler local outputs and secrets
+bilibili-scrapper/bilibili_output/
+bilibili-scrapper/bili_danmaku_output/
+bilibili-scrapper/bilibili-crawler.json
+bilibili-scrapper/bilibili_cookies.txt
+
+# LaTeX generated files
+report/*.aux
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.out
+report/*.toc
+
+/data
+
+/bilibili-scrapper/old
+
+BILIBILI_LAKEHOUSE_2WEEK_PLAN.md
+
+数据仓库和OLAP 课程设计说明2026.
+
+/实验截图
+

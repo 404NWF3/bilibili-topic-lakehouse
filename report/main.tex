@@ -1,0 +1,716 @@
+\documentclass[UTF8,zihao=-4,fontset=windows]{ctexart}
+
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{etoolbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black,
+  citecolor=blue!60!black
+}
+
+\setlist[itemize]{leftmargin=2em}
+\setlist[enumerate]{leftmargin=2em}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\lstdefinestyle{sqlstyle}{
+  language=SQL,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!40!black},
+  stringstyle=\color{orange!60!black},
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{black!2}
+}
+
+\lstdefinestyle{bashstyle}{
+  language=bash,
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{black!2}
+}
+
+\newcommand{\evidence}[3]{
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#1}{
+      \includegraphics[width=0.92\textwidth]{#1}
+      \caption{#2}
+      \label{#3}
+    }{
+      \fbox{\parbox{0.9\textwidth}{缺少截图文件：\texttt{#1}\\请在实验截图目录中补充该截图。}}
+      \caption{#2（截图待补充）}
+      \label{#3}
+    }
+  \end{figure}
+}
+
+\title{面向 Bilibili 主题视频分析的湖仓一体化系统设计与实现}
+\author{数据仓库与 OLAP 课程设计}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{基本情况介绍}
+
+\subsection{业务背景}
+
+Bilibili 作为中文互联网中重要的视频社区，内容传播同时受到标题、简介、UP 主、搜索关键词、播放互动指标以及弹幕反馈等多种因素影响。传统只统计播放量、点赞量或收藏量的方式，能够描述视频热度，却难以回答更细的问题，例如：某个主题下哪些视频更容易引发讨论，弹幕情绪是否与视频互动表现一致，哪些 UP 主在特定主题中具有较高影响力，哪些视频虽然播放量不高但互动质量较好。
+
+因此，我尝试围绕“Bilibili 主题视频分析”构建湖仓一体化数据仓库。项目使用Playwright爬虫技术模拟用户搜索过程，采集相关视频的 Bv 号、标题、点赞、收藏、投币、发布日期等信息，同时通过调取 API 的方式获取弹幕明细，经过 Bronze、Silver、Gold 三层加工，最终在 Gold 层形成事实表、维表、汇总宽表与数据挖掘结果表。
+
+\subsection{分析目的}
+
+本项目的分析目标包括四个方面：
+
+\begin{itemize}
+  \item 建立数据湖仓链路，将爬虫数据写入 Iceberg 表，并通过 Trino 提供 SQL 查询入口。
+  \item 构建围绕视频、UP 主、主题、时间和视频的多维模型，支持主题视频热度、互动率、弹幕活跃度和搜索曝光效果分析。
+  \item 引入中文情感模型，对视频标题、简介以及弹幕文本进行情感识别，形成视频级与弹幕级情感指标。
+  \item 在 Gold 层进一步完成数据挖掘，输出热视频评分、潜力视频评分、异常视频识别、视频聚类、UP 主聚类、主题重叠度和弹幕重复内容画像等结果。
+\end{itemize}
+
+\subsection{服务面向}
+
+该湖仓系统面向三类使用者：
+
+\begin{itemize}
+  \item 内容运营人员：关注不同主题下的视频热度、互动质量、弹幕反馈与潜力视频。
+  \item 数据分析人员：通过 Trino 或 BI 工具查询 Gold 层维表、事实表、汇总表和数据挖掘结果。
+\end{itemize}
+
+\subsection{数据介绍}
+
+数据来源于项目目录下的 bilibili-scrapper 爬虫模块，输出目录为爬虫项目中的主题数据目录。采集结果以 CSV 文件形式保存，主要包括：
+
+\begin{table}[H]
+\centering
+\caption{新版爬虫数据文件}
+\begin{tabularx}{\textwidth}{lrrY}
+\toprule
+文件 & 记录数 & 文件大小 & 内容说明 \\
+\midrule
+\texttt{search\_hits.csv} & 42,135 & 约 17.9 MB & 搜索命中记录，包括搜索关键词、组合搜索标记、排序位置、页码、命中视频等。 \\
+\texttt{videos.csv} & 9,842 & 约 28.8 MB & 视频详情记录，包括 BVID、AID、CID、标题、简介、UP 主、发布时间、播放量、点赞、投币、收藏、分享等。 \\
+\texttt{danmaku.csv} & 3,272,210 & 约 682.1 MB & 弹幕明细记录，包括视频、分 P、发送时间、进度秒数、字号、颜色、用户哈希、弹幕文本等。 \\
+\texttt{danmaku\_tasks.csv} & 70,978 & 约 9.1 MB & 弹幕抓取任务状态，包括接口、状态、是否使用回退方案、尝试次数、耗时和上报弹幕数等。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+根据 \texttt{manifest.json}，本轮爬取覆盖 42,135 条搜索命中、9,842 个活跃视频，并已完成弹幕采集阶段。数据具有如下特点：
+
+\begin{itemize}
+  \item 数据粒度多样：既有搜索命中粒度，也有视频粒度、视频分 P 粒度、弹幕事件粒度和任务执行粒度。
+  \item 文本字段丰富：标题、简介和弹幕文本可用于情感分析、主题理解和重复弹幕识别。
+  \item 指标字段混合：播放、弹幕、评论、点赞、投币、收藏、分享等数值指标需要统一清洗为可计算字段。
+  \item 存在半结构化和缺失问题：部分视频简介、分 P、弹幕任务结果和指标字段需要在 Silver 层处理空值、类型转换与异常记录。
+\end{itemize}
+
+\section{设计部分}
+
+\subsection{总体架构}
+
+项目采用本地 Docker Compose 部署湖仓实验环境，整体链路为：
+
+\begin{center}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=1.4cm,
+  box/.style={draw, rounded corners, align=center, minimum width=2.8cm, minimum height=0.9cm, fill=blue!5},
+  arrow/.style={->, thick}
+]
+\node[box] (csv) {爬虫 CSV\\搜索/视频/弹幕};
+\node[box, right=of csv] (spark) {Spark ETL\\PySpark 作业};
+\node[box, right=of spark] (iceberg) {Iceberg 表\\Bronze/Silver/Gold};
+\node[box, right=of iceberg] (minio) {MinIO\\对象存储};
+\node[box, below=of iceberg] (hive) {Hive Metastore\\元数据};
+\node[box, right=of minio] (trino) {Trino\\SQL 查询};
+\node[box, right=of trino] (client) {DBeaver/终端\\查询与验收};
+\draw[arrow] (csv) -- (spark);
+\draw[arrow] (spark) -- (iceberg);
+\draw[arrow] (iceberg) -- (minio);
+\draw[arrow] (iceberg) -- (hive);
+\draw[arrow] (iceberg) -- (trino);
+\draw[arrow] (trino) -- (client);
+\end{tikzpicture}
+}
+\end{center}
+
+其中 MinIO 负责保存 Iceberg 数据文件，Hive Metastore 保存表元数据，Spark 负责批处理和模型推理，Trino 负责交互式 SQL 查询，DBeaver 用于可视化浏览表结构和 ER 关系。
+
+\subsection{ETL 分层方案}
+
+新版仓库重构了 Bronze、Silver、Gold 三层模型，不再沿用早期仅围绕视频搜索结果的小规模模型。
+
+\subsubsection{Bronze 层}
+
+Bronze 层面向原始数据入湖，目标是尽可能完整地保存爬虫 CSV 的原始记录，并附加加载时间、源文件等审计字段。Bronze 层不承担复杂业务清洗，主要用于数据追溯和错误定位。
+
+\begin{table}[H]
+\centering
+\caption{Bronze 层表设计}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+表名 & 说明 \\
+\midrule
+\texttt{iceberg.bronze.bili\_search\_hit\_raw} & 搜索命中原始表，保存关键词、页码、排序、命中视频和搜索参数。 \\
+\texttt{iceberg.bronze.bili\_video\_raw} & 视频详情原始表，保存视频基础字段、UP 主字段、视频指标和详情抓取状态。 \\
+\texttt{iceberg.bronze.bili\_danmaku\_raw} & 弹幕原始表，保存弹幕文本、发送进度、样式、用户哈希和分 P 信息。 \\
+\texttt{iceberg.bronze.bili\_danmaku\_task\_raw} & 弹幕任务原始表，保存弹幕抓取接口、状态、回退策略、耗时和尝试次数。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Silver 层}
+
+Silver 层承担字段标准化、类型转换、主键构造、文本清洗和指标清洗。该层形成业务可读、可复用的明细表。
+
+\begin{table}[H]
+\centering
+\caption{Silver 层表设计}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+表名 & 说明 \\
+\midrule
+\texttt{iceberg.silver.bili\_video} & 视频标准明细表，构造 \texttt{video\_key}，清洗标题、简介、发布时间、UP 主和详情状态。 \\
+\texttt{iceberg.silver.bili\_video\_page} & 视频分 P 表，构造 \texttt{page\_key}，保留 BVID、AID、CID、分 P 页码和分 P 标题。 \\
+\texttt{iceberg.silver.bili\_search\_hit} & 搜索命中标准表，统一搜索关键词、排序字段和命中视频映射。 \\
+\texttt{iceberg.silver.bili\_video\_metric\_snapshot} & 视频指标快照表，清洗播放、弹幕、评论、点赞、投币、收藏、分享等数值字段，并计算互动率。 \\
+\texttt{iceberg.silver.bili\_danmaku} & 弹幕标准明细表，清洗弹幕文本、发送时间、进度秒数、字号、颜色、用户哈希等字段。 \\
+\texttt{iceberg.silver.bili\_danmaku\_task} & 弹幕任务标准表，清洗任务状态、接口、耗时、尝试次数和回退标记。 \\
+\texttt{iceberg.silver.bili\_video\_sentiment} & 视频文本情感表，对标题和简介组合文本进行模型推理。 \\
+\texttt{iceberg.silver.bili\_danmaku\_text\_sentiment} & 弹幕去重文本情感表，对唯一弹幕文本做模型推理，减少重复计算。 \\
+\texttt{iceberg.silver.bili\_danmaku\_sentiment} & 弹幕事件情感表，将去重文本情感结果回填到 327 万条弹幕事件。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{情感分析方案}
+
+情感分析使用本地下载的中文 RoBERTa 情感模型，模型保存在项目本地模型目录下。推理环境使用 CUDA 版 PyTorch，运行日志显示 PyTorch 版本为 2.10.0，CUDA 构建版本为 12.6，GPU 为 NVIDIA GeForce RTX 4070 Laptop GPU。
+
+视频情感分析的输入文本为标题与简介的组合文本；弹幕情感分析的输入文本为清洗后的弹幕内容。由于弹幕存在大量重复文本，系统先对弹幕文本去重并推理唯一文本，再将结果回填到弹幕事件表，从而降低模型推理耗时。
+
+\subsection{Gold 数仓建模方案}
+
+Gold 层采用事实星座模型。该模型包含多个事实表，共享视频、时间、主题、UP 主和视频分 P 等维度。由于弹幕事件和视频指标是不同业务过程，单一星型模型不足以表达全部关系，因此采用“多个事实表共享维度”的事实星座结构。
+
+\subsubsection{维表设计}
+
+\begin{table}[H]
+\centering
+\caption{Gold 层维表}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+维表 & 粒度与作用 \\
+\midrule
+\texttt{iceberg.gold.dim\_video} & 视频维度，一行一个视频，保存 BVID、AID、CID、标题、URL、发布时间、简介长度和详情状态。 \\
+\texttt{iceberg.gold.dim\_video\_page} & 视频分 P 维度，一行一个视频分 P，保存 \texttt{page\_key}、\texttt{video\_key}、CID、页码和分 P 标题。 \\
+\texttt{iceberg.gold.dim\_up} & UP 主维度，一行一个 UP 主，保存 \texttt{up\_key}、UP 名称和空间地址。 \\
+\texttt{iceberg.gold.dim\_topic} & 主题维度，一行一个搜索主题，保存来源关键词、查询关键词、必含标题词和组合搜索标记。 \\
+\texttt{iceberg.gold.dim\_time} & 时间维度，一行一个日期小时，支持按年、月、日、小时和星期聚合。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{事实表与汇总表设计}
+
+\begin{table}[H]
+\centering
+\caption{Gold 层事实表与汇总表}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+表名 & 业务含义 \\
+\midrule
+\texttt{iceberg.gold.fact\_video\_snapshot} & 视频指标快照事实表，关联视频、UP 主和时间维度，保存播放、互动、视频情感和互动率。 \\
+\texttt{iceberg.gold.fact\_topic\_video} & 主题搜索命中事实表，关联主题、视频和时间维度，保存搜索顺序、页码、索引和估计排名。 \\
+\texttt{iceberg.gold.fact\_danmaku\_event} & 弹幕事件事实表，关联视频、分 P 和时间维度，保存弹幕内容、发送进度、样式、用户哈希和弹幕情感。 \\
+\texttt{iceberg.gold.dm\_danmaku\_video\_profile} & 视频级弹幕画像，聚合每个视频的弹幕数量、独立发送者、分 P 覆盖、情感分布和平均情感分。 \\
+\texttt{iceberg.gold.dm\_danmaku\_topic\_profile} & 主题级弹幕画像，聚合每个主题下视频和弹幕的情感反馈。 \\
+\texttt{iceberg.gold.dm\_danmaku\_time\_profile} & 时间级弹幕画像，按日期小时聚合弹幕活跃度和情感趋势。 \\
+\texttt{iceberg.gold.dm\_danmaku\_task\_quality} & 弹幕采集质量画像，按任务状态和接口统计任务数量、弹幕上报数、尝试次数和耗时。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+核心连接关系如下：
+
+\begin{table}[H]
+\centering
+\caption{Gold 层主要连接关系}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+关系 & 说明 \\
+\midrule
+\texttt{fact\_video\_snapshot.video\_key = dim\_video.video\_key} & 视频指标事实连接视频维度。 \\
+\texttt{fact\_video\_snapshot.up\_key = dim\_up.up\_key} & 视频指标事实连接 UP 主维度。 \\
+\texttt{fact\_video\_snapshot.time\_key = dim\_time.time\_key} & 视频指标事实连接发布时间维度。 \\
+\texttt{fact\_topic\_video.topic\_key = dim\_topic.topic\_key} & 搜索命中事实连接主题维度。 \\
+\texttt{fact\_topic\_video.video\_key = dim\_video.video\_key} & 搜索命中事实连接视频维度。 \\
+\texttt{fact\_danmaku\_event.video\_key = dim\_video.video\_key} & 弹幕事件事实连接视频维度。 \\
+\texttt{fact\_danmaku\_event.page\_key = dim\_video\_page.page\_key} & 弹幕事件事实连接视频分 P 维度。 \\
+\texttt{fact\_danmaku\_event.time\_key = dim\_time.time\_key} & 弹幕事件事实连接弹幕发送时间维度。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{数据挖掘建模方案}
+
+在数据仓库建模完成后，项目进一步基于 Gold 层构造机器学习特征矩阵和数据挖掘结果表。数据挖掘不替代数仓建模，而是在数仓之上形成更高层的分析输出。
+
+\subsubsection{特征工程}
+
+特征工程的核心目标，是把 Gold 层中不同粒度的数据统一到“视频粒度”的可建模样本上。项目没有直接用原始 CSV 做机器学习，而是先通过 Gold 层事实表和维表沉淀稳定口径，再从事实星座中抽取特征。这样做的好处是：每一个特征都能追溯到明确的仓库表和业务含义，模型输出也能重新连接回视频、主题、UP 主和弹幕事实。
+
+特征矩阵 \texttt{iceberg.gold.ml\_video\_feature\_matrix} 以 \texttt{video\_key} 为主键，一行代表一个视频。本项目对以下数据进行了处理：
+
+\begin{itemize}
+  \item 视频指标数据：来自 \texttt{fact\_video\_snapshot}，处理播放量、历史弹幕量、评论、点赞、投币、收藏、分享、总互动量、每万播放互动数以及点赞率、投币率、收藏率、评论率等互动质量指标。
+  \item 视频维度数据：来自 \texttt{dim\_video}，处理标题、发布时间、标题长度、简介长度、视频年龄、分 P 数和详情抓取状态，用于刻画视频自身结构。
+  \item UP 主数据：来自 \texttt{dim\_up}，处理 \texttt{up\_key} 和 \texttt{up\_name}，用于后续 UP 主影响力评分和 UP 主聚类。
+  \item 主题搜索数据：来自 \texttt{fact\_topic\_video} 和 \texttt{dim\_topic}，处理搜索命中次数、覆盖主题数、搜索排序次数、最佳估计排名、平均估计排名和中位估计排名，用于刻画视频在主题搜索中的曝光能力。
+  \item 视频情感数据：来自 \texttt{fact\_video\_snapshot} 中已合并的情感字段，处理视频标题与简介组合文本的情感标签、情感分数和推理方法。
+  \item 弹幕画像数据：来自 \texttt{dm\_danmaku\_video\_profile}，处理弹幕总量、独立发送者数、弹幕覆盖分 P 数、平均弹幕长度、中位弹幕长度、平均出现进度、正向/中性/负向/未知弹幕数量与比例、平均弹幕情感分。
+\end{itemize}
+
+具体处理步骤如下：
+
+\begin{enumerate}
+  \item 快照选择：对 \texttt{fact\_video\_snapshot} 按视频取最新快照，避免同一视频多次指标采集造成重复训练样本。
+  \item 多表拼接：以 \texttt{video\_key} 为连接键，左连接视频维度、UP 主维度、主题搜索聚合特征和视频级弹幕画像，形成统一样本。
+  \item 缺失值处理：对播放、互动、弹幕数量等数值特征使用 0 填充；对情感分数使用 0.5 作为中性默认值；对情感标签使用 \texttt{unknown} 标记，避免空值进入评分和聚类。
+  \item 类型统一：将播放、互动、弹幕数量转换为整数或长整数，将比例、情感分数、排名分数转换为双精度数值。
+  \item 偏态处理：对播放量、点赞数、投币数、收藏数、评论数、总互动量和弹幕量进行 \(\log(1+x)\) 变换，降低头部视频极端数值对聚类模型的支配。
+  \item 搜索排名转换：将最佳估计排名转换为搜索排名分数，计算逻辑为“排名分数等于 1 除以最佳估计排名”，因此排名越靠前，得分越高。
+  \item 分位归一化：对播放、互动、互动率、弹幕量、视频情感、弹幕情感、负向弹幕比例和搜索排名分数计算分位排名，形成 \(0\) 到 \(1\) 之间的可比较特征。
+\end{enumerate}
+
+经过上述处理后，特征矩阵既保留原始业务字段，又增加了对数特征和分位特征。原始字段便于解释，分位特征便于跨指标加权评分，对数特征便于聚类模型降低量纲差异。
+
+\subsubsection{算法与结果表}
+
+{\small
+\begin{longtable}{p{0.37\textwidth}p{0.56\textwidth}}
+\caption{数据挖掘算法与输出表}\\
+\toprule
+输出表 & 建模方法与用途 \\
+\midrule
+\endfirsthead
+\toprule
+输出表 & 建模方法与用途 \\
+\midrule
+\endhead
+\texttt{ml\_video\_feature\_matrix} & 视频级特征宽表。以最新视频指标快照为主表，连接视频、UP 主、主题搜索和弹幕画像；对数值字段做空值填充、类型转换、对数变换和分位排名，是后续所有评分、聚类和异常识别的共同输入。 \\
+\texttt{ml\_hot\_video\_score} & 综合热度评分模型。公式为：播放分位 30\%、总互动分位 20\%、每万播放互动分位 15\%、弹幕量分位 15\%、弹幕情感分位 10\%、搜索排名分数 10\%。得分再计算百分位，并划分为 \texttt{viral}、\texttt{hot}、\texttt{warm} 和 \texttt{normal}。 \\
+\texttt{ml\_potential\_video\_score} & 潜力视频评分模型。先计算曝光差距，即互动分位超过播放分位的部分，再按曝光差距 35\%、互动质量 20\%、弹幕量 15\%、弹幕情感 15\%、搜索排名 15\% 加权，识别“播放不一定高，但互动和反馈质量好”的视频。 \\
+\texttt{ml\_video\_anomaly} & 规则型异常挖掘。包括五类模式：综合热视频、低播放高互动、高播放低互动、高弹幕负向情感、热度高但弹幕情绪偏负。该表不是统计错误，而是把运营上值得人工复核的视频挑出来。 \\
+\texttt{ml\_video\_cluster} & 视频 KMeans 聚类。输入特征包括播放、点赞、收藏、投币、评论、弹幕量的对数特征，互动率，正负向弹幕比例，视频情感分，弹幕情感分，标题长度、简介长度和视频年龄。先用 \texttt{StandardScaler} 标准化，再以 \(k=4\) 聚类，并根据簇内均值命名。 \\
+\texttt{dm\_up\_influence\_score} & UP 主影响力评分。先按 UP 主聚合视频数、总播放、总互动、平均互动率、热视频数、平均弹幕情感和负向弹幕比例，再按总播放 30\%、总互动 25\%、平均互动率 25\%、爆款视频数 20\% 加权，输出 UP 主影响力得分和等级。 \\
+\texttt{ml\_up\_cluster} & UP 主 KMeans 聚类。输入 UP 主的视频数、总播放、总互动、平均互动率、平均热视频分、爆款视频数、平均弹幕情感、负向弹幕比例和影响力分。通过标准化和 \(k=4\) 聚类，将 UP 主区分为头部影响型、争议流量型、小众高粘性型、稳定多视频型和长尾创作者。 \\
+\texttt{dm\_topic\_profile} & 主题画像评分。以主题为粒度聚合视频数、UP 主数、播放中位数、互动率中位数、视频正负情感比例、弹幕正负比例、爆款视频数、平均热度和总弹幕量；主题热度分由视频数量 35\%、播放中位数 25\%、互动率中位数 25\%、爆款视频数 15\% 组成。 \\
+\texttt{dm\_search\_order\_effect} & 搜索顺序效果分析。按搜索顺序聚合命中数、视频数、估计排名中位数、播放中位数、互动率中位数和 Top 10\% 热度视频数，进一步计算搜索顺序有效性得分，用于判断不同搜索策略的结果质量。 \\
+\texttt{dm\_topic\_overlap} & 主题重叠度分析。对每两个主题计算共享视频数、Jaccard 相似度和重叠系数，用来发现主题之间的内容边界是否清晰，以及哪些主题在视频集合上高度相似。 \\
+\texttt{dm\_topic\_uniqueness} & 主题独特性分析。统计每个主题下只属于该主题的视频数和同时属于多个主题的视频数，计算独占比例与共享比例，用于评估主题的辨识度。 \\
+\texttt{dm\_danmaku\_repetition\_profile} & 重复弹幕画像。按视频和弹幕内容哈希聚合重复次数、独立发送者数、首次/末次出现时间和情感分布，保留每个视频排名靠前的重复弹幕，用于识别刷屏、口号式传播和集中情绪表达。 \\
+\bottomrule
+\end{longtable}
+}
+
+\section{实现与实验结果}
+
+\subsection{环境与运行链路}
+
+实验环境运行于 Windows + WSL2 + Docker Desktop。核心服务包括 MinIO、Hive Metastore、Spark Master、Spark Worker、Spark Client、Kafka 和 Trino。虽然新版 Bronze 入湖直接读取爬虫 CSV，不再依赖 Kafka 作为主要数据入口，但 Kafka 仍保留在实验环境中，便于对比早期流式入湖方案和后续扩展。
+
+主要运行命令如下：
+
+\begin{lstlisting}[style=bashstyle]
+docker compose up -d
+
+docker compose exec spark-client bash -lc '
+/opt/spark/bin/spark-submit \
+  --master spark://spark-master:7077 \
+  --packages "$SPARK_ICEBERG_PACKAGES" \
+  --conf spark.jars.ivy=/tmp/.ivy2 \
+  jobs/spark/01_bronze_from_scraper_csv.py
+'
+\end{lstlisting}
+
+\subsection{Bronze 入湖结果}
+
+Bronze 入湖作业成功将新版爬虫 CSV 写入四张原始表。最终行数如下：
+
+\begin{table}[H]
+\centering
+\caption{Bronze 层入湖结果}
+\begin{tabular}{lr}
+\toprule
+表名 & 行数 \\
+\midrule
+\texttt{bili\_search\_hit\_raw} & 42,135 \\
+\texttt{bili\_video\_raw} & 9,842 \\
+\texttt{bili\_danmaku\_raw} & 3,272,210 \\
+\texttt{bili\_danmaku\_task\_raw} & 70,978 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\evidence{../实验截图/01-bronze表创建.png}{Bronze 层表创建结果}{fig:bronze-create}
+\evidence{../实验截图/02-bronze表raw.png}{Bronze 层原始表查询结果}{fig:bronze-raw}
+
+\subsection{Silver 清洗结果}
+
+Silver 层完成字段解析、类型转换、指标清洗和弹幕标准化。与 Bronze 层相比，Silver 层形成了更稳定的业务表，并将视频分 P 与弹幕任务独立建模。
+
+\begin{table}[H]
+\centering
+\caption{Silver 层清洗结果}
+\begin{tabular}{lr}
+\toprule
+表名 & 行数 \\
+\midrule
+\texttt{bili\_video} & 9,842 \\
+\texttt{bili\_video\_page} & 75,776 \\
+\texttt{bili\_search\_hit} & 42,135 \\
+\texttt{bili\_video\_metric\_snapshot} & 9,842 \\
+\texttt{bili\_danmaku} & 3,272,154 \\
+\texttt{bili\_danmaku\_task} & 70,978 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+清洗后弹幕表为 3,272,154 行，较原始弹幕表少 56 行，说明 Silver 层过滤了少量无效或不可用弹幕记录。视频指标快照中有 20 行存在不完整指标，后续分析通过空值处理和派生指标计算保证结果可用。
+
+\evidence{../实验截图/03-silver表创建.png}{Silver 层表创建结果}{fig:silver-create}
+\evidence{../实验截图/04-silver表.png}{Silver 层明细表查询结果}{fig:silver-detail}
+\evidence{../实验截图/05-silver中的表.png}{Silver 层表清单}{fig:silver-tables}
+\evidence{../实验截图/06-silver数量.png}{Silver 层数量验收}{fig:silver-count}
+
+\subsection{情感分析结果}
+
+视频情感分析对 9,842 条视频文本完成推理，弹幕情感分析对 2,008,565 条唯一弹幕文本完成推理，并回填到 3,272,154 条弹幕事件。
+
+\begin{table}[H]
+\centering
+\caption{视频文本情感分析结果}
+\begin{tabular}{lr}
+\toprule
+指标 & 数值 \\
+\midrule
+视频情感记录数 & 9,842 \\
+正向视频数 & 8,171 \\
+中性视频数 & 571 \\
+负向视频数 & 1,100 \\
+未知视频数 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{弹幕情感分析结果}
+\begin{tabular}{lr}
+\toprule
+指标 & 数值 \\
+\midrule
+弹幕事件情感记录数 & 3,272,154 \\
+唯一弹幕文本推理数 & 2,008,565 \\
+正向弹幕数 & 1,282,678 \\
+中性弹幕数 & 612,552 \\
+负向弹幕数 & 1,376,614 \\
+未知弹幕数 & 310 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+弹幕情感分布显示，负向弹幕数量略高于正向弹幕数量，这说明弹幕区对内容的反馈更加尖锐，不能简单用视频标题和简介的情感替代用户侧情感。日志末尾曾出现 Spark 网络连接关闭后的异步异常，但该异常发生在完整写表和计数输出之后；后续 Gold 建模已经成功消费弹幕情感表，因此不影响结果可用性。
+
+\evidence{../实验截图/07-情感分析运行.png}{CUDA 情感分析运行结果}{fig:sentiment-run}
+\evidence{../实验截图/08-silver-情感分析.png}{视频情感 Silver 表结果}{fig:video-sentiment}
+\evidence{../实验截图/09-弹幕情感得分-silver.png}{弹幕情感 Silver 表结果}{fig:danmaku-sentiment}
+
+\subsection{Gold 建模结果}
+
+Gold 层成功构建事实星座模型，并生成弹幕画像类数据集市表。主要表行数如下：
+
+\begin{table}[H]
+\centering
+\caption{Gold 层建模结果}
+\begin{tabular}{lr}
+\toprule
+表名 & 行数 \\
+\midrule
+\texttt{dim\_video} & 9,842 \\
+\texttt{dim\_video\_page} & 75,776 \\
+\texttt{dim\_up} & 5,310 \\
+\texttt{dim\_topic} & 62 \\
+\texttt{dim\_time} & 3,190,083 \\
+\texttt{fact\_video\_snapshot} & 9,842 \\
+\texttt{fact\_topic\_video} & 42,135 \\
+\texttt{fact\_danmaku\_event} & 3,272,154 \\
+\texttt{dm\_danmaku\_video\_profile} & 6,721 \\
+\texttt{dm\_danmaku\_topic\_profile} & 62 \\
+\texttt{dm\_danmaku\_time\_profile} & 78,303 \\
+\texttt{dm\_danmaku\_task\_quality} & 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+其中 \texttt{fact\_video\_snapshot} 描述视频指标业务过程，\texttt{fact\_topic\_video} 描述主题搜索命中业务过程，\texttt{fact\_danmaku\_event} 描述弹幕发送业务过程。三张事实表共享视频、时间、主题、UP 主和分 P 维度，共同构成事实星座模型。
+
+\evidence{../实验截图/10-gold模型.png}{Gold 层建模运行结果}{fig:gold-run}
+\evidence{../实验截图/11-gold-tables.png}{Gold 层表清单}{fig:gold-tables}
+\evidence{../实验截图/12-gold-query.png}{Gold 层查询验收}{fig:gold-query}
+\evidence{../实验截图/13-gold模型ER.png}{Gold 层 ER 模型展示}{fig:gold-er}
+
+\subsection{数据挖掘结果}
+
+数据挖掘作业在 Gold 层之上构建视频特征矩阵，并输出热视频、潜力视频、异常视频、聚类、UP 主影响力、主题画像和弹幕重复内容等结果。
+
+\begin{table}[H]
+\centering
+\caption{数据挖掘输出结果}
+\begin{tabular}{lr}
+\toprule
+输出表 & 行数 \\
+\midrule
+\texttt{ml\_video\_feature\_matrix} & 9,842 \\
+\texttt{ml\_hot\_video\_score} & 9,842 \\
+\texttt{ml\_video\_anomaly} & 3,083 \\
+\texttt{ml\_video\_cluster} & 9,842 \\
+\texttt{ml\_up\_cluster} & 5,310 \\
+\texttt{ml\_potential\_video\_score} & 9,842 \\
+\texttt{dm\_up\_influence\_score} & 5,310 \\
+\texttt{dm\_topic\_profile} & 62 \\
+\texttt{dm\_search\_order\_effect} & 5 \\
+\texttt{dm\_topic\_overlap} & 840 \\
+\texttt{dm\_topic\_uniqueness} & 62 \\
+\texttt{dm\_danmaku\_repetition\_profile} & 53,110 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+本次数据挖掘使用的特征版本为 \texttt{v2\_danmaku\_gold}，视频聚类和 UP 主聚类均设置为 4 类。输出结果表明，数据挖掘作业已经覆盖视频、UP 主、主题、搜索顺序和弹幕重复内容五类分析对象。
+
+\subsubsection{ML 表结果分析}
+
+\begin{itemize}
+  \item 特征矩阵表输出 9,842 行，与 Gold 层视频维度和视频指标事实表的视频数量一致，说明所有视频都进入了特征工程流程。该表是后续热度评分、潜力评分、异常识别和视频聚类的公共输入，因此它的完整性直接决定了后续模型结果的覆盖范围。
+  \item \texttt{ml\_hot\_video\_score} 输出 9,842 行，说明每个视频都获得了综合热度分。该表不只看播放量，还把互动质量、弹幕活跃度、弹幕情绪和搜索排名纳入评分，因此能避免“只有播放高但互动弱”的视频被简单判定为优质内容。
+  \item \texttt{ml\_potential\_video\_score} 同样输出 9,842 行。该表重点关注曝光差距，即互动分位高于播放分位的视频。它适合用于发现“目前播放量不算头部，但用户反馈、弹幕活跃度和搜索表现较好”的潜力视频。
+  \item \texttt{ml\_video\_anomaly} 输出 3,083 条异常记录。这里的记录数不是简单的视频数，因为同一个视频可能同时满足多条异常规则。该结果说明样本中存在较多值得人工复核的运营现象，例如高播放低互动、低播放高互动、弹幕负向情绪较高或热视频但用户反馈偏负。
+  \item \texttt{ml\_video\_cluster} 输出 9,842 行，表示所有视频都被分配到一个聚类簇。该表提供的是视频类型划分，而不是单一排名：有的簇代表综合热度高，有的簇可能代表弹幕活跃但争议较多，也有的簇代表长尾常规视频。它适合用于后续做视频类型分布、主题内容结构和运营策略分析。
+  \item \texttt{dm\_up\_influence\_score} 和 \texttt{ml\_up\_cluster} 分别输出 5,310 行，与 Gold 层 UP 主维度数量一致，说明项目对所有 UP 主都完成了影响力评分和类型划分。影响力评分用于排序，UP 主聚类用于分群，两者结合后可以区分头部影响型、稳定多视频型、小众高粘性型和长尾创作者。
+  \item \texttt{dm\_topic\_profile} 和 \texttt{dm\_topic\_uniqueness} 均输出 62 行，对应 62 个主题。前者描述主题热度、互动、情感和弹幕反馈，后者描述主题的视频独占性和共享性。二者结合可以判断某个主题是“内容量大且热度高”，还是“内容边界清晰但规模较小”。
+  \item \texttt{dm\_search\_order\_effect} 输出 5 行，说明本轮搜索数据中存在 5 类搜索顺序或搜索策略分组。该表可用于比较不同搜索顺序下命中视频的播放、互动和头部视频占比，从而评估爬虫搜索策略是否带来高质量结果。
+  \item \texttt{dm\_topic\_overlap} 输出 840 条主题对关系，说明 62 个主题之间存在大量非空视频交集。这个结果提示主题之间并非完全独立，后续做主题分析时需要关注主题重叠，否则可能重复计算同一批视频的贡献。
+  \item \texttt{dm\_danmaku\_repetition\_profile} 输出 53,110 行，说明重复弹幕在数据集中较为常见。该表保留每个视频中靠前的重复弹幕，能够辅助分析刷屏、梗传播、集体情绪表达和弹幕文化特征，也能为后续弹幕去重、噪声过滤和热点话术分析提供基础。
+\end{itemize}
+
+综合来看，本次数据挖掘结果已经形成三个层次：第一层是视频和 UP 主的评分与分群，回答“谁更热、谁更有潜力、UP 主属于什么类型”；第二层是主题和搜索策略分析，回答“哪些主题更热、主题之间是否重叠、搜索顺序是否影响结果质量”；第三层是弹幕行为分析，回答“用户反馈是否积极、哪些弹幕被集中重复、哪些视频存在争议”。这些结果使数据仓库不只停留在查询和汇总层面，而是进一步提供了面向运营分析和内容发现的建模输出。
+
+\evidence{../实验截图/14-数据挖掘.png}{数据挖掘运行结果一}{fig:ml-1}
+\evidence{../实验截图/14-数据挖掘-2.png}{数据挖掘运行结果二}{fig:ml-2}
+\evidence{../实验截图/14-数据挖掘-3.png}{数据挖掘运行结果三}{fig:ml-3}
+\evidence{../实验截图/14-数据挖掘-4.png}{数据挖掘运行结果四}{fig:ml-4}
+\evidence{../实验截图/14-数据挖掘-5.png}{数据挖掘运行结果五}{fig:ml-5}
+\evidence{../实验截图/14-数据挖掘-6.png}{数据挖掘运行结果六}{fig:ml-6}
+
+\subsection{Superset 可视化展示结果}
+
+在完成 Gold 层建模和数据挖掘之后，项目使用 Superset 作为 BI 展示层。Superset 通过 Trino 连接 Iceberg Gold 表，不直接访问 MinIO 数据文件，因此展示层与存储层、计算层保持解耦。实验中创建了 Trino 数据库连接，并将 Gold 层事实表、维表、数据集市表和机器学习结果表注册为 Superset datasets，随后围绕总览、内容表现、主题分析、UP 主分析、弹幕分析、情感分析和数据挖掘构建 dashboard。
+
+Superset 的连接配置如下：
+
+\begin{table}[H]
+\centering
+\caption{Superset 展示层连接配置}
+\begin{tabularx}{0.92\textwidth}{lY}
+\toprule
+配置项 & 配置内容 \\
+\midrule
+数据库类型 & Trino \\
+SQLAlchemy URI & \texttt{trino://superset@trino:8080/iceberg} \\
+默认 Catalog & \texttt{iceberg} \\
+主要 Schema & \texttt{gold} \\
+主要展示对象 & Gold 层事实表、维表、DM 汇总表和 ML 结果表 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+可视化建设过程分为三步。第一步是在 Superset 中配置 Trino 数据库连接，并通过测试连接确认 Superset 可以访问 Trino 服务。第二步是创建 Gold 表 datasets，使 \texttt{dim\_video}、\texttt{fact\_video\_snapshot}、\texttt{dm\_topic\_profile}、\texttt{dm\_danmaku\_topic\_profile}、\texttt{ml\_hot\_video\_score}、\texttt{ml\_video\_feature\_matrix} 等表能够被图表编辑器直接使用。第三步是根据不同分析主题选择图表类型，最终形成多个 dashboard 板块。
+
+\begin{table}[H]
+\centering
+\caption{Superset Dashboard 设计结果}
+\begin{tabularx}{0.96\textwidth}{l l Y}
+\toprule
+Dashboard 板块 & 主要图表类型 & 展示内容 \\
+\midrule
+总览指标 & Big Number、Table & 汇总展示视频数、主题数、弹幕量、热视频和数据集规模，提供项目整体状态入口。 \\
+内容表现 & Table、Scatter Plot、Bar Chart & 展示热门视频 Top 20、播放量与互动率关系、不同情感标签下的内容表现。 \\
+主题分析 & Bar Chart、Pivot Table/Heatmap & 展示主题热度排行、主题之间的视频重叠关系和主题相似度。 \\
+UP 主分析 & Table、Bar Chart & 展示 UP 主影响力得分、UP 主聚类结果和高影响力创作者。 \\
+弹幕分析 & Bar Chart、Table & 展示主题弹幕画像、视频级弹幕画像、弹幕量和弹幕情感反馈。 \\
+情感分析 & Bar Chart、Table & 对比视频标题简介情感与弹幕情感，观察用户反馈与内容文本之间的差异。 \\
+数据挖掘 & Table、Bar Chart & 展示热视频评分、潜力视频评分、异常视频识别、视频聚类和主题聚类构成。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+在图表实现中，项目没有只做单一排行榜，而是将不同粒度的 Gold 表组合成多类看板：
+
+\begin{itemize}
+  \item 内容表现看板使用视频特征矩阵构造播放量与互动率散点图，用于观察高播放视频和高互动视频之间的差异。
+  \item 主题分析看板使用主题画像表展示主题热度排行，并基于主题排名分组为柱状图着色。
+  \item 主题重叠热力图使用主题重叠关系表中的 Jaccard 相似度或重叠系数，展示主题之间的视频集合相似度。
+  \item 弹幕分析看板通过主题级弹幕画像连接主题维度后显示主题名称，使弹幕画像能够与主题维度对应。
+\end{itemize}
+
+Superset 实验结果表明，Gold 层模型不仅可以通过 SQL 查询验证，也可以被 BI 工具直接消费。相比命令行查询，Dashboard 更适合展示课程设计成果：总览页用于说明系统规模，内容表现页用于解释视频热度与互动质量，主题分析页用于说明主题分布和主题重叠，弹幕分析页用于展示用户反馈侧指标，数据挖掘页则集中呈现热视频、潜力视频、异常视频和聚类结果。由此，项目完成了从数据采集、湖仓建模、情感分析、数据挖掘到多维可视化展现的闭环。
+
+\evidence{../实验截图/15-superset中连接trino DB.png}{Superset 中创建 Trino 数据库连接}{fig:superset-trino-db}
+\evidence{../实验截图/15-superset中测试trino连接情况.png}{Superset 测试 Trino 连接成功}{fig:superset-trino-test}
+\evidence{../实验截图/16-创建维表-1.png}{Superset 创建 Gold 表 Dataset}{fig:superset-dataset}
+\evidence{../实验截图/17-superset创建chart.png}{Superset 创建图表}{fig:superset-chart-create}
+\evidence{../实验截图/18-dashboard-总览指标.jpg}{Superset Dashboard 总览指标}{fig:superset-dashboard-overview}
+\evidence{../实验截图/19-热门视频TOP20-table chart创建.png}{热门视频 Top 20 表格图表}{fig:superset-hot-video-chart}
+\evidence{../实验截图/20-播放量与互动率关系-散点图.png}{播放量与互动率关系散点图}{fig:superset-scatter}
+\evidence{../实验截图/20-dashboard-内容表现.jpg}{Superset Dashboard 内容表现}{fig:superset-dashboard-content}
+\evidence{../实验截图/22-dashboard-主题分析.jpg}{Superset Dashboard 主题分析}{fig:superset-dashboard-topic}
+\evidence{../实验截图/23-dashboard-UP主分析jpg.jpg}{Superset Dashboard UP 主分析}{fig:superset-dashboard-up}
+\evidence{../实验截图/24-dashboard-弹幕分析jpg.jpg}{Superset Dashboard 弹幕分析}{fig:superset-dashboard-danmaku}
+\evidence{../实验截图/25-dashboard-情感分析.jpg}{Superset Dashboard 情感分析}{fig:superset-dashboard-sentiment}
+\evidence{../实验截图/26-dashboard-数据挖掘.jpg}{Superset Dashboard 数据挖掘}{fig:superset-dashboard-mining}
+
+\section{查询与多维分析示例}
+
+基于 Gold 层模型，可以通过 Trino 完成面向主题、视频、UP 主、时间和弹幕反馈的多维查询。
+
+\subsection{主题下视频热度分析}
+
+\begin{lstlisting}[style=sqlstyle]
+SELECT
+  t.source_keyword,
+  t.query_keyword,
+  count(DISTINCT f.video_key) AS video_count,
+  sum(v.view_count) AS total_view_count,
+  avg(v.interaction_per_10k_views) AS avg_interaction_per_10k_views
+FROM iceberg.gold.fact_topic_video f
+JOIN iceberg.gold.dim_topic t
+  ON f.topic_key = t.topic_key
+JOIN iceberg.gold.fact_video_snapshot v
+  ON f.video_key = v.video_key
+GROUP BY t.source_keyword, t.query_keyword
+ORDER BY total_view_count DESC
+LIMIT 20;
+\end{lstlisting}
+
+\subsection{视频弹幕画像分析}
+
+\begin{lstlisting}[style=sqlstyle]
+SELECT
+  v.bvid,
+  v.title,
+  p.danmaku_event_count,
+  p.unique_sender_count,
+  p.positive_danmaku_rate,
+  p.negative_danmaku_rate,
+  p.avg_sentiment_score
+FROM iceberg.gold.dm_danmaku_video_profile p
+JOIN iceberg.gold.dim_video v
+  ON p.video_key = v.video_key
+ORDER BY p.danmaku_event_count DESC
+LIMIT 20;
+\end{lstlisting}
+
+\subsection{潜力视频挖掘}
+
+\begin{lstlisting}[style=sqlstyle]
+SELECT
+  v.bvid,
+  v.title,
+  s.potential_score,
+  s.view_count,
+  s.interaction_per_10k_views,
+  s.danmaku_event_count,
+  s.avg_danmaku_sentiment_score
+FROM iceberg.gold.ml_potential_video_score s
+JOIN iceberg.gold.dim_video v
+  ON s.video_key = v.video_key
+ORDER BY s.potential_score DESC
+LIMIT 20;
+\end{lstlisting}
+
+\section{建设思考}
+
+\subsection{当前方案的优点}
+
+本项目已经从早期以搜索结果为中心的小型实验，扩展为包含视频、搜索、弹幕和情感分析的综合湖仓系统。新版模型的优点主要包括：
+
+\begin{itemize}
+  \item 分层清晰：Bronze 保留原始数据，Silver 提供清洗明细，Gold 支撑多维分析与数据挖掘。
+  \item 粒度完整：同时覆盖搜索命中、视频、分 P、弹幕事件和任务质量。
+  \item 情感范围更完整：不仅分析视频标题和简介，也分析弹幕文本，更接近真实用户反馈。
+  \item 模型可扩展：事实星座模型可以继续接入评论、收藏夹、UP 主粉丝画像等新数据源。
+  \item 结果可验证：每一层均保留运行日志、截图、SQL 验收结果，并通过 Superset Dashboard 形成可视化展示。
+\end{itemize}
+
+\subsection{存在的问题}
+
+当前方案仍存在一些不足：
+
+\begin{itemize}
+  \item Iceberg 表本身没有强制外键约束，ER 图中的连接主要依赖 DBeaver 虚拟外键或逻辑说明。
+  \item 弹幕情感分析计算量较大，虽然通过文本去重降低了推理次数，但仍需要较长运行时间和 GPU 支持。
+  \item \texttt{dim\_time} 按弹幕事件时间扩展后行数较大，后续可考虑按需要生成更紧凑的时间维度。
+  \item 数据挖掘中的评分权重目前是可解释的经验权重，尚未经过人工标注或业务反馈校准。
+  \item 弹幕用户仅有哈希标识，无法进行完整用户画像，只能用于去重和活跃度估计。
+\end{itemize}
+
+\subsection{后续优化方向}
+
+后续可以从以下方向继续完善：
+
+\begin{itemize}
+  \item 引入 Airflow 或其他调度工具，将 Bronze、Silver、情感分析、Gold 和数据挖掘作业编排为可重复运行的数据流水线。
+  \item 将情感分析模型封装为独立推理服务或批处理模块，减少 Spark 作业中 Python 依赖安装和 GPU 环境配置成本。
+  \item 继续优化 BI 展示层，将 Superset Dashboard 的筛选器、跨图联动、自动刷新和导出发布流程进一步完善。
+  \item 对数据挖掘结果进行人工抽样评估，优化热视频评分、潜力视频评分和异常规则。
+  \item 增加 Iceberg 快照管理和数据质量检查，记录每次入湖批次、字段缺失率、重复率和异常值分布。
+\end{itemize}
+
+\section{总结}
+
+本课程设计完成了面向 Bilibili 主题视频分析的湖仓一体化系统。新版实现围绕爬虫 CSV 数据重构了 Bronze、Silver、Gold 模型，并在原有视频文本情感分析基础上，进一步加入弹幕情感分析。Gold 层采用事实星座模型，围绕视频指标、主题搜索命中和弹幕事件三个核心业务过程组织数据，同时生成弹幕画像、主题画像、UP 主影响力、视频聚类、异常视频和潜力视频等数据挖掘结果，并通过 Superset 将 Gold 层表和数据挖掘结果组织为多主题 Dashboard。
+
+从实验结果看，系统已经能够稳定处理 9,842 个视频、42,135 条搜索命中和 327 万条弹幕事件，形成可查询、可解释、可扩展的数据仓库、数据挖掘成果与可视化看板。该项目不仅满足课程设计中对 ETL、建模和多维展现的要求，也进一步体现了数据仓库之上开展文本情感分析、数据挖掘和 BI 展示的价值。
+
+\end{document}

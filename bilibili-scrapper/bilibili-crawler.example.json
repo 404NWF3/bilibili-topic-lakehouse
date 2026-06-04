@@ -1,0 +1,63 @@
+{
+  "keywords": [
+    "OpenClaw",
+    "OpenClaw + Docker",
+    {
+      "keyword": "AI Agent tutorial",
+      "query": "AI Agent tutorial",
+      "required_title_terms": [
+        "AI",
+        "Agent"
+      ]
+    }
+  ],
+  "max_videos": 20,
+  "continue_on_error": true,
+  "http": {
+    "timeout_seconds": 25,
+    "retries": 3,
+    "backoff_seconds": 1,
+    "proxy": "",
+    "cookie_file": "bilibili_cookies.txt"
+  },
+  "search": {
+    "enabled": true,
+    "provider": "playwright",
+    "start_page": 1,
+    "end_page": 1,
+    "headless": true,
+    "wait_ms": 1500,
+    "scroll_steps": 3,
+    "delay_seconds": 1,
+    "delay_jitter_seconds": 0.6,
+    "max_tasks": null
+  },
+  "detail": {
+    "enabled": true,
+    "provider": "api",
+    "fallback_provider": "",
+    "delay_seconds": 0.8,
+    "delay_jitter_seconds": 0.6,
+    "retry_failed": false
+  },
+  "danmaku": {
+    "enabled": true,
+    "save_xml": true,
+    "workers": 4,
+    "max_requests_per_second": 2,
+    "batch_size": 50,
+    "primary_retries": 0,
+    "fallback_retries": 1,
+    "circuit_breaker_threshold": 3,
+    "circuit_breaker_cooldown_seconds": 300,
+    "skip_zero_danmaku": true,
+    "max_pages_per_video": null,
+    "max_tasks": null,
+    "delay_seconds": 0,
+    "delay_jitter_seconds": 0
+  },
+  "output": {
+    "directory": "bilibili_output",
+    "encoding": "utf-8-sig"
+  }
+}
