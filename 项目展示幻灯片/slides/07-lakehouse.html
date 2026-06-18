@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P07 · 数据存储：湖仓架构</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+
+  .head { margin-top: 26px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 14px; font-size: 56px; }
+
+  /* ---- 主体：左流程图 + 右技术栈 ---- */
+  .main { margin-top: 34px; display: flex; gap: 56px; }
+
+  /* 湖仓分层流程 */
+  .flow { flex: 1; display: flex; flex-direction: column; gap: 0; }
+  .layer {
+    display: flex; align-items: center; gap: 34px;
+    background: var(--card); border: 1px solid var(--line);
+    padding: 16px 32px;
+  }
+  .layer + .conn { height: 34px; display: flex; align-items: center; padding-left: 96px; }
+  .conn .arrow {
+    width: 3px; height: 100%; background: var(--line); position: relative; margin-right: 26px;
+  }
+  .conn .arrow::after {
+    content: ""; position: absolute; bottom: -1px; left: -6px;
+    border: 7px solid transparent; border-top: 9px solid var(--pink); border-bottom: none;
+  }
+  .conn .doing { font-family: var(--mono); font-size: 16px; color: var(--pink-deep); letter-spacing: 0.1em; }
+
+  .badge {
+    flex: none; width: 128px; text-align: center;
+    font-family: var(--mono); font-weight: 600; font-size: 21px; letter-spacing: 0.1em;
+    padding: 12px 0; color: #fff;
+  }
+  .badge.csv    { background: #8A8F98; }
+  .badge.bronze { background: #A9713B; }
+  .badge.silver { background: #7E8896; }
+  .badge.gold   { background: #C99A2E; }
+  .badge.mart   { background: var(--pink); }
+
+  .layer .what { flex: 1; }
+  .layer .what .t { font-size: 23px; font-weight: 700; }
+  .layer .what .d { font-size: 18px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .layer .what .d code { font-family: var(--mono); font-size: 17px; color: var(--blue); }
+
+  /* 右侧：查询与服务栈 */
+  .rail { flex: none; width: 470px; display: flex; flex-direction: column; }
+  .rail-title {
+    font-family: var(--mono); font-size: 17px; letter-spacing: 0.24em; color: var(--muted);
+    padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 18px;
+  }
+  .tech {
+    display: flex; align-items: center; gap: 20px;
+    padding: 14px 4px; border-bottom: 1px dashed var(--line);
+  }
+  .tech img { width: 34px; height: 34px; flex: none; }
+  .tech .icebox {
+    width: 34px; height: 34px; flex: none; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 600; font-size: 13px;
+    background: #DDEFF8; color: #1B6E96;
+  }
+  .tech .n { font-family: var(--mono); font-weight: 600; font-size: 20px; width: 150px; }
+  .tech .r { font-size: 17px; color: var(--muted); line-height: 1.45; }
+
+  .note {
+    margin-top: 26px; background: #FFF3F6; border: 1px solid #F6C6D4;
+    padding: 20px 24px; font-size: 19px; line-height: 1.7; color: var(--ink);
+  }
+  .note b { color: var(--pink-deep); }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">03 · DATA STORAGE</div>
+      <h1 class="page-title">数据存储：从课程要求到<span class="hl">湖仓分层</span></h1>
+    </div>
+    <div class="page-sub" style="max-width:520px; text-align:right;">
+      课程要求"数据库存储"；本项目采用更适合 OLAP 分析的<br><b>Bronze / Silver / Gold</b> 湖仓路线
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="flow">
+      <div class="layer">
+        <div class="badge csv">CSV</div>
+        <div class="what">
+          <div class="t">爬虫原始输出</div>
+          <div class="d"><code>search_hits.csv</code> · <code>videos.csv</code> · <code>danmaku.csv</code> · <code>danmaku_tasks.csv</code></div>
+        </div>
+      </div>
+      <div class="conn"><div class="arrow"></div><div class="doing">Spark 读入 Iceberg 原始表</div></div>
+
+      <div class="layer">
+        <div class="badge bronze">BRONZE</div>
+        <div class="what">
+          <div class="t">原始层：可追溯</div>
+          <div class="d">原样落仓，保留全部原始字段，任何加工都可回溯到这里</div>
+        </div>
+      </div>
+      <div class="conn"><div class="arrow"></div><div class="doing">清洗 · 解析时间数字 · 按 BV 去重 · 拆分分 P</div></div>
+
+      <div class="layer">
+        <div class="badge silver">SILVER</div>
+        <div class="what">
+          <div class="t">标准化层：可复用</div>
+          <div class="d">规范化的视频表、指标快照、弹幕事件表（含情感得分回写）</div>
+        </div>
+      </div>
+      <div class="conn"><div class="arrow"></div><div class="doing">建维度 · 建事实 · 星座模型</div></div>
+
+      <div class="layer">
+        <div class="badge gold">GOLD</div>
+        <div class="what">
+          <div class="t">分析层：面向多维分析</div>
+          <div class="d">维度 <code>dim_video / dim_up / dim_topic / dim_time</code>　事实 <code>fact_video_snapshot / fact_topic_video / fact_danmaku_event</code></div>
+        </div>
+      </div>
+      <div class="conn"><div class="arrow"></div><div class="doing">聚合 · 打分 · 聚类</div></div>
+
+      <div class="layer">
+        <div class="badge mart">集市/ML</div>
+        <div class="what">
+          <div class="t">数据集市与挖掘表</div>
+          <div class="d"><code>dm_topic_profile</code> · <code>ml_hot_video_score</code> · <code>ml_video_cluster</code> · <code>ml_video_anomaly</code> 等</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div class="rail-title">QUERY &amp; SERVING STACK</div>
+      <div class="tech"><img src="../assets/logos/spark.svg" alt="Spark"><div class="n">Spark</div><div class="r">批处理引擎，负责各层 ETL 与建模作业</div></div>
+      <div class="tech"><div class="icebox">ICE</div><div class="n">Iceberg</div><div class="r">开放表格式，承载 Bronze/Silver/Gold 全部表</div></div>
+      <div class="tech"><img src="../assets/logos/minio.svg" alt="MinIO"><div class="n">MinIO</div><div class="r">对象存储，保存 Iceberg 数据文件</div></div>
+      <div class="tech"><img src="../assets/logos/hive.svg" alt="Hive Metastore"><div class="n">Hive MS</div><div class="r">元数据中心，管理表结构与位置</div></div>
+      <div class="tech"><img src="../assets/logos/trino.svg" alt="Trino"><div class="n">Trino</div><div class="r">交互式 SQL 查询入口</div></div>
+      <div class="tech" style="border-bottom:none;"><img src="../assets/logos/superset.svg" alt="Superset"><div class="n">Superset</div><div class="r">连接 Trino 制作可交互 dashboard</div></div>
+
+      <div class="note">
+        相比单一 MySQL / MongoDB：<b>原始层可追溯</b>、<b>清洗层可复用</b>、<b>Gold 层直接服务多维分析与 dashboard</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">数据存储 · LAKEHOUSE</div><div>Bronze → Silver → Gold</div></div>
+</body>
+</html>

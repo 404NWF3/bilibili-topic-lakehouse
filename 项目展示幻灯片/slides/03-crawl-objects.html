@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P03 · 爬取对象</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 24px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 14px; font-size: 60px; }
+
+  .layers { margin-top: 38px; display: flex; flex-direction: column; }
+  .layer {
+    display: flex; gap: 40px; align-items: center;
+    background: var(--card); border: 1px solid var(--line); padding: 30px 40px;
+  }
+  .lno {
+    flex: none; width: 215px;
+    font-family: var(--serif); font-weight: 900; font-size: 34px; line-height: 1.4;
+  }
+  .lno .en { display: block; font-family: var(--mono); font-weight: 400; font-size: 15px; letter-spacing: 0.2em; color: var(--muted); margin-top: 8px; }
+  .lbody { flex: 1; }
+  .lbody .d { font-size: 22px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    font-family: var(--mono); font-size: 18px; letter-spacing: 0.02em;
+    border: 1px solid var(--line); background: var(--paper);
+    padding: 8px 16px; color: var(--ink);
+  }
+  .chip.key { border-color: var(--pink); color: var(--pink-deep); background: #FFF3F6; }
+
+  /* 每层右侧的数据规模 */
+  .scale {
+    flex: none; width: 240px; text-align: right;
+    border-left: 1px solid var(--line); padding-left: 36px; align-self: stretch;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .scale .n { font-family: var(--serif); font-weight: 900; font-size: 46px; line-height: 1; }
+  .scale .n.pk { color: var(--pink-deep); }
+  .scale .l { font-family: var(--mono); font-size: 14.5px; letter-spacing: 0.12em; color: var(--muted); margin-top: 10px; }
+
+  .conn { height: 46px; display: flex; align-items: center; gap: 20px; padding-left: 72px; }
+  .conn .arrow { width: 3px; height: 100%; background: var(--line); position: relative; }
+  .conn .arrow::after {
+    content: ""; position: absolute; bottom: -1px; left: -6px;
+    border: 7px solid transparent; border-top: 9px solid var(--pink); border-bottom: none;
+  }
+  .conn .via { font-family: var(--mono); font-size: 19px; color: var(--pink-deep); letter-spacing: 0.08em; }
+  .conn .via b { font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">01 · DATA CRAWLING</div>
+      <h1 class="page-title">爬取对象：<span class="hl">三层</span>逐级展开的数据</h1>
+    </div>
+    <div class="page-sub" style="max-width:480px; text-align:right;">
+      由粗到细：搜索页一行记录<br>最终展开成一条条弹幕事件
+    </div>
+  </div>
+
+  <div class="layers">
+    <div class="layer">
+      <div class="lno">① 搜索命中层<span class="en">SEARCH HITS</span></div>
+      <div class="lbody">
+        <div class="d">从 B 站搜索页抓取视频卡片，记录命中上下文（哪个关键词、哪种排序、第几页第几名）</div>
+        <div class="chips">
+          <span class="chip">title 标题</span><span class="chip key">bvid BV号</span><span class="chip">up_name UP主</span>
+          <span class="chip">publish_date_text</span><span class="chip">keyword 关键词</span><span class="chip">order 排序模式</span>
+          <span class="chip">page 页码</span><span class="chip">rank 页内排名</span>
+        </div>
+      </div>
+      <div class="scale"><div class="n">42,135</div><div class="l">条搜索命中</div></div>
+    </div>
+    <div class="conn"><div class="arrow"></div><div class="via">按 <b>bvid</b> 去重 → 请求 view API 补全详情</div></div>
+
+    <div class="layer">
+      <div class="lno">② 视频详情层<span class="en">VIDEO DETAIL</span></div>
+      <div class="lbody">
+        <div class="d">按 BV 号补全视频的完整档案：标识、文本与全部互动指标</div>
+        <div class="chips">
+          <span class="chip">aid</span><span class="chip key">cid 分P标识</span><span class="chip">pages 分P列表</span>
+          <span class="chip">description 简介</span><span class="chip">published_at 精确发布时间</span>
+          <span class="chip">view 播放</span><span class="chip">danmaku 弹幕</span><span class="chip">reply 评论</span>
+          <span class="chip">like 点赞</span><span class="chip">coin 投币</span><span class="chip">favorite 收藏</span><span class="chip">share 转发</span>
+        </div>
+      </div>
+      <div class="scale"><div class="n">9,842</div><div class="l">个去重视频</div></div>
+    </div>
+    <div class="conn"><div class="arrow"></div><div class="via">按 <b>cid</b> 请求弹幕 XML → 逐条解析</div></div>
+
+    <div class="layer">
+      <div class="lno">③ 弹幕事件层<span class="en">DANMAKU EVENTS</span></div>
+      <div class="lbody">
+        <div class="d">每条弹幕都是一次"观众发声"事件：何时、何处、什么样式、说了什么</div>
+        <div class="chips">
+          <span class="chip">progress_sec 视频内进度</span><span class="chip">ctime 发送时间</span><span class="chip">mode 模式</span>
+          <span class="chip">font_size 字号</span><span class="chip">color 颜色</span><span class="chip">mid_hash 用户哈希</span>
+          <span class="chip key">dmid 弹幕ID</span><span class="chip key">content 文本内容</span>
+        </div>
+      </div>
+      <div class="scale"><div class="n pk">3.27M</div><div class="l">条弹幕事件</div></div>
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">数据爬取 · CRAWLING</div><div>搜索命中 → 视频详情 → 弹幕事件</div></div>
+</body>
+</html>

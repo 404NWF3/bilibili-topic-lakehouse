@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P15 · 致谢</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  .logo { height: 64px; margin-bottom: 54px; }
+  h1 {
+    font-family: var(--serif); font-weight: 900; font-size: 150px; letter-spacing: 0.04em;
+  }
+  h1 .pink { color: var(--pink-deep); }
+  .en {
+    font-family: var(--mono); font-size: 24px; letter-spacing: 0.32em; color: var(--muted);
+    margin-top: 36px;
+  }
+  .qa {
+    margin-top: 66px; display: flex; align-items: center; gap: 28px;
+    font-size: 25px; color: var(--muted);
+  }
+  .qa .pill {
+    font-family: var(--mono); font-size: 21px; letter-spacing: 0.1em;
+    border: 1px solid var(--line); background: var(--card); padding: 12px 34px; border-radius: 999px;
+  }
+  .qa .pill b { color: var(--blue); }
+
+  .bottom {
+    position: absolute; bottom: 0; left: 96px; right: 96px; height: 88px;
+    border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 15px; letter-spacing: 0.16em; color: var(--faint);
+  }
+</style>
+</head>
+<body>
+  <img class="logo" src="../assets/logos/bilibili-pink.svg" alt="bilibili">
+  <h1>谢谢<span class="pink">聆听</span></h1>
+  <div class="en">BILIBILI TOPIC LAKEHOUSE · Q &amp; A</div>
+  <!-- <div class="qa">
+    <div class="pill">notebook 可现场运行小样本爬虫</div>
+    <div class="pill">湖仓查询示例为<b>只读 SELECT</b></div>
+  </div> -->
+  <div class="bottom">
+    <span>数据科学导论 · 课程设计汇报</span>
+    <span>404NWF3 · 2026-06</span>
+  </div>
+</body>
+</html>

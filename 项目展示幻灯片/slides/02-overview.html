@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P02 · 项目总览</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 24px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 16px; font-size: 64px; }
+
+  /* 五环节 pipeline */
+  .pipe { margin-top: 42px; display: flex; align-items: stretch; gap: 0; }
+  .step {
+    flex: 1; background: var(--card); border: 1px solid var(--line);
+    padding: 30px 28px 26px; position: relative;
+    display: flex; flex-direction: column;
+  }
+  .step .no {
+    font-family: var(--mono); font-weight: 600; font-size: 18px;
+    color: var(--pink-deep); letter-spacing: 0.12em;
+  }
+  .step .t { font-family: var(--serif); font-weight: 900; font-size: 40px; margin-top: 14px; }
+  .step .d { font-size: 20px; color: var(--muted); line-height: 1.65; margin-top: 14px; flex: 1; }
+  .step .d code { font-family: var(--mono); font-size: 17px; color: var(--blue); }
+  .step .out {
+    margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line);
+    font-family: var(--mono); font-size: 15.5px; color: var(--blue); letter-spacing: 0.02em;
+  }
+  .step .out::before { content: "产出 → "; color: var(--faint); }
+  .gap {
+    flex: none; width: 54px; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; color: var(--pink); font-weight: 700;
+  }
+
+  /* 技术栈标签带 */
+  .stack {
+    margin-top: 34px; display: flex; align-items: center; gap: 14px;
+  }
+  .stack .lab {
+    flex: none; font-family: var(--mono); font-size: 15px; letter-spacing: 0.2em; color: var(--faint);
+    margin-right: 8px;
+  }
+  .stack .tk {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--line); background: var(--card);
+    padding: 10px 18px; font-family: var(--mono); font-size: 17px; color: var(--ink);
+  }
+  .stack .tk img { width: 22px; height: 22px; }
+
+  /* 底部：研究对象 */
+  .object {
+    margin-top: 34px; display: flex; align-items: center; gap: 44px;
+    background: var(--card); border: 1px solid var(--line); padding: 30px 44px;
+  }
+  .object .lab {
+    flex: none; font-family: var(--mono); font-size: 17px; letter-spacing: 0.22em; color: var(--muted);
+    border-right: 1px solid var(--line); padding-right: 44px; line-height: 1.8;
+  }
+  .object .body { font-size: 25px; line-height: 1.8; }
+  .object .body b { color: var(--pink-deep); }
+  .object .body code { font-family: var(--mono); font-size: 20px; color: var(--blue); }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">OVERVIEW · FULL PIPELINE</div>
+      <h1 class="page-title">一条完整的<span class="hl">数据科学</span>流水线</h1>
+    </div>
+    <div class="page-sub" style="max-width:460px; text-align:right;">
+      五个环节首尾相接<br>每一环都有真实产出物可检查
+    </div>
+  </div>
+
+  <div class="pipe">
+    <div class="step">
+      <div class="no">STEP 1</div>
+      <div class="t">数据爬取</div>
+      <div class="d">Playwright 驱动浏览器抓搜索页，公开 API 补全详情与弹幕</div>
+      <div class="out">4 类 CSV 原始文件</div>
+    </div>
+    <div class="gap">→</div>
+    <div class="step">
+      <div class="no">STEP 2</div>
+      <div class="t">数据预处理</div>
+      <div class="d">去重、类型转换、缺失处理、指标派生、<code>log1p</code> 缩放</div>
+      <div class="out">规范化特征表</div>
+    </div>
+    <div class="gap">→</div>
+    <div class="step">
+      <div class="no">STEP 3</div>
+      <div class="t">数据存储</div>
+      <div class="d">Spark + Iceberg 湖仓，Bronze / Silver / Gold 三层建模</div>
+      <div class="out">星座模型 · 4 维度 3 事实</div>
+    </div>
+    <div class="gap">→</div>
+    <div class="step">
+      <div class="no">STEP 4</div>
+      <div class="t">分析挖掘</div>
+      <div class="d">弹幕情感分析、热门 / 潜力评分、异常识别、KMeans 聚类</div>
+      <div class="out">ml_* / dm_* 挖掘表</div>
+    </div>
+    <div class="gap">→</div>
+    <div class="step">
+      <div class="no">STEP 5</div>
+      <div class="t">结果可视化</div>
+      <div class="d">Superset 连接 Trino，7 个主题 dashboard 直读 Gold 层</div>
+      <div class="out">可交互 dashboard</div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="lab">TECH STACK</div>
+    <div class="tk"><img src="../assets/logos/python.svg" alt="Python">Playwright</div>
+    <div class="tk"><img src="../assets/logos/pandas.svg" alt="pandas">pandas</div>
+    <div class="tk"><img src="../assets/logos/spark.svg" alt="Spark">Spark</div>
+    <div class="tk">Iceberg</div>
+    <div class="tk"><img src="../assets/logos/minio.svg" alt="MinIO">MinIO</div>
+    <div class="tk"><img src="../assets/logos/hive.svg" alt="Hive">Hive MS</div>
+    <div class="tk"><img src="../assets/logos/trino.svg" alt="Trino">Trino</div>
+    <div class="tk"><img src="../assets/logos/superset.svg" alt="Superset">Superset</div>
+    <div class="tk">scikit-learn</div>
+    <div class="tk">RoBERTa</div>
+  </div>
+
+  <div class="object">
+    <div class="lab">研究对象<br>SUBJECT</div>
+    <div class="body">
+      B 站 <b>AI Agent / 智能体 / 大模型 / LLM</b> 等关键词下的<b>搜索结果、视频详情与弹幕文本</b>。
+      正式爬虫已积累 <b>42,135</b> 条搜索命中、<b>9,842</b> 个去重视频与 <b>327 万</b>条弹幕明细
+      （<code>manifest.json</code> 记录于 2026-06-03）；课堂演示以约 50 个视频的小样本现场跑通全流程。
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">项目总览 · OVERVIEW</div><div>爬取 → 预处理 → 存储 → 挖掘 → 可视化</div></div>
+</body>
+</html>

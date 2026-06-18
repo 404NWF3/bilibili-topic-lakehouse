@@ -68,11 +68,22 @@
   \end{figure}
 }
 
-\title{面向 Bilibili 主题视频分析的湖仓一体化系统设计与实现}
-\author{数据仓库与 OLAP 课程设计}
+\title{
+面向 Bilibili 主题视频分析的湖仓一体化系统设计与实现\\[0.8em]
+\large 数据仓库与 OLAP 课程设计
+}
+
+\author{
+倪伟丰 2024110089\\[1em]
+\normalsize\textbf{GitHub项目地址：}
+\href{https://github.com/404NWF3/bilibili-topic-lakehouse}
+{https://github.com/404NWF3/bilibili-topic-lakehouse}
+}
+
 \date{\today}
 
 \begin{document}
+
 \maketitle
 \tableofcontents
 \newpage
@@ -124,7 +135,7 @@ Bilibili 作为中文互联网中重要的视频社区，内容传播同时受�
 \end{tabularx}
 \end{table}
 
-根据 \texttt{manifest.json}，本轮爬取覆盖 42,135 条搜索命中、9,842 个活跃视频，并已完成弹幕采集阶段。数据具有如下特点：
+本轮爬取覆盖 42,135 条搜索命中、9,842 个活跃视频，并已完成弹幕采集阶段。数据具有如下特点：
 
 \begin{itemize}
   \item 数据粒度多样：既有搜索命中粒度，也有视频粒度、视频分 P 粒度、弹幕事件粒度和任务执行粒度。
@@ -152,22 +163,22 @@ Bilibili 作为中文互联网中重要的视频社区，内容传播同时受�
 \node[box, right=of iceberg] (minio) {MinIO\\对象存储};
 \node[box, below=of iceberg] (hive) {Hive Metastore\\元数据};
 \node[box, right=of minio] (trino) {Trino\\SQL 查询};
-\node[box, right=of trino] (client) {DBeaver/终端\\查询与验收};
+\node[box, right=of trino] (superset) {Superset\\Dashboard 展示};
+\node[box, below=of superset] (client) {DBeaver/终端\\查询与验收};
 \draw[arrow] (csv) -- (spark);
 \draw[arrow] (spark) -- (iceberg);
 \draw[arrow] (iceberg) -- (minio);
 \draw[arrow] (iceberg) -- (hive);
-\draw[arrow] (iceberg) -- (trino);
-\draw[arrow] (trino) -- (client);
+\draw[arrow] (iceberg.north) -- ++(0,1.1) -| (trino.north);
+\draw[arrow] (trino) -- (superset);
+\draw[arrow] (trino) |- (client);
 \end{tikzpicture}
 }
 \end{center}
 
-其中 MinIO 负责保存 Iceberg 数据文件，Hive Metastore 保存表元数据，Spark 负责批处理和模型推理，Trino 负责交互式 SQL 查询，DBeaver 用于可视化浏览表结构和 ER 关系。
+其中 MinIO 负责保存 Iceberg 数据文件，Hive Metastore 保存表元数据，Spark 负责批处理和模型推理，Trino 负责交互式 SQL 查询，DBeaver 用于可视化浏览表结构和 ER 关系，Superset 则通过 Trino 连接 Gold 层数据集并构建 Dashboard 展示结果。
 
 \subsection{ETL 分层方案}
-
-新版仓库重构了 Bronze、Silver、Gold 三层模型，不再沿用早期仅围绕视频搜索结果的小规模模型。
 
 \subsubsection{Bronze 层}
 
@@ -214,9 +225,7 @@ Silver 层承担字段标准化、类型转换、主键构造、文本清洗和�
 
 \subsubsection{情感分析方案}
 
-情感分析使用本地下载的中文 RoBERTa 情感模型，模型保存在项目本地模型目录下。推理环境使用 CUDA 版 PyTorch，运行日志显示 PyTorch 版本为 2.10.0，CUDA 构建版本为 12.6，GPU 为 NVIDIA GeForce RTX 4070 Laptop GPU。
-
-视频情感分析的输入文本为标题与简介的组合文本；弹幕情感分析的输入文本为清洗后的弹幕内容。由于弹幕存在大量重复文本，系统先对弹幕文本去重并推理唯一文本，再将结果回填到弹幕事件表，从而降低模型推理耗时。
+情感分析使用从 Hugging Face 下载的中文 RoBERTa 情感模型。视频情感分析的输入文本为标题与简介的组合文本；弹幕情感分析的输入文本为清洗后的弹幕内容。由于弹幕存在大量重复文本，系统先对弹幕文本去重并推理唯一文本，再将结果回填到弹幕事件表，从而降低模型推理耗时。
 
 \subsection{Gold 数仓建模方案}
 
@@ -283,11 +292,11 @@ Gold 层采用事实星座模型。该模型包含多个事实表，共享视频
 
 \subsection{数据挖掘建模方案}
 
-在数据仓库建模完成后，项目进一步基于 Gold 层构造机器学习特征矩阵和数据挖掘结果表。数据挖掘不替代数仓建模，而是在数仓之上形成更高层的分析输出。
+在数据仓库建模完成后，项目进一步基于 Gold 层构造机器学习特征矩阵和数据挖掘结果表。
 
 \subsubsection{特征工程}
 
-特征工程的核心目标，是把 Gold 层中不同粒度的数据统一到“视频粒度”的可建模样本上。项目没有直接用原始 CSV 做机器学习，而是先通过 Gold 层事实表和维表沉淀稳定口径，再从事实星座中抽取特征。这样做的好处是：每一个特征都能追溯到明确的仓库表和业务含义，模型输出也能重新连接回视频、主题、UP 主和弹幕事实。
+特征工程的核心目标，是把 Gold 层中不同粒度的数据统一到“视频粒度”的可建模样本上。项目中，先通过 Gold 层事实表和维表沉淀稳定口径，再从事实星座中抽取特征。这样做的好处是：每一个特征都能追溯到明确的仓库表和业务含义，模型输出也能重新连接回视频、主题、UP 主和弹幕事实。
 
 特征矩阵 \texttt{iceberg.gold.ml\_video\_feature\_matrix} 以 \texttt{video\_key} 为主键，一行代表一个视频。本项目对以下数据进行了处理：
 
@@ -347,7 +356,7 @@ Gold 层采用事实星座模型。该模型包含多个事实表，共享视频
 
 \subsection{环境与运行链路}
 
-实验环境运行于 Windows + WSL2 + Docker Desktop。核心服务包括 MinIO、Hive Metastore、Spark Master、Spark Worker、Spark Client、Kafka 和 Trino。虽然新版 Bronze 入湖直接读取爬虫 CSV，不再依赖 Kafka 作为主要数据入口，但 Kafka 仍保留在实验环境中，便于对比早期流式入湖方案和后续扩展。
+实验环境运行于 Windows + WSL2 + Docker Desktop。核心服务包括 MinIO、Hive Metastore、Spark Master、Spark Worker、Spark Client、Kafka 和 Trino。
 
 主要运行命令如下：
 
@@ -355,11 +364,11 @@ Gold 层采用事实星座模型。该模型包含多个事实表，共享视频
 docker compose up -d
 
 docker compose exec spark-client bash -lc '
-/opt/spark/bin/spark-submit \
-  --master spark://spark-master:7077 \
-  --packages "$SPARK_ICEBERG_PACKAGES" \
-  --conf spark.jars.ivy=/tmp/.ivy2 \
-  jobs/spark/01_bronze_from_scraper_csv.py
+/opt/spark/bin/spark-submit\
+--master spark://spark-master:7077\
+--packages "$SPARK_ICEBERG_PACKAGES"\
+--conf spark.jars.ivy=/tmp/.ivy2\
+jobs/spark/01_bronze_from_scraper_csv.py
 '
 \end{lstlisting}
 
@@ -406,7 +415,7 @@ Silver 层完成字段解析、类型转换、指标清洗和弹幕标准化。�
 \end{tabular}
 \end{table}
 
-清洗后弹幕表为 3,272,154 行，较原始弹幕表少 56 行，说明 Silver 层过滤了少量无效或不可用弹幕记录。视频指标快照中有 20 行存在不完整指标，后续分析通过空值处理和派生指标计算保证结果可用。
+清洗后弹幕表为 3,272,154 行，较原始弹幕表少 56 行，说明 Silver 层过滤了少量无效或不可用弹幕记录。视频指标快照中有 20 行存在不完整指标，后续分析通过空值处理（取平均值）和派生指标计算保证结果可用。
 
 \evidence{../实验截图/03-silver表创建.png}{Silver 层表创建结果}{fig:silver-create}
 \evidence{../实验截图/04-silver表.png}{Silver 层明细表查询结果}{fig:silver-detail}
@@ -452,7 +461,7 @@ Silver 层完成字段解析、类型转换、指标清洗和弹幕标准化。�
 
 弹幕情感分布显示，负向弹幕数量略高于正向弹幕数量，这说明弹幕区对内容的反馈更加尖锐，不能简单用视频标题和简介的情感替代用户侧情感。日志末尾曾出现 Spark 网络连接关闭后的异步异常，但该异常发生在完整写表和计数输出之后；后续 Gold 建模已经成功消费弹幕情感表，因此不影响结果可用性。
 
-\evidence{../实验截图/07-情感分析运行.png}{CUDA 情感分析运行结果}{fig:sentiment-run}
+\evidence{../实验截图/07-情感分析运行.png}{情感分析运行结果}{fig:sentiment-run}
 \evidence{../实验截图/08-silver-情感分析.png}{视频情感 Silver 表结果}{fig:video-sentiment}
 \evidence{../实验截图/09-弹幕情感得分-silver.png}{弹幕情感 Silver 表结果}{fig:danmaku-sentiment}
 
@@ -585,7 +594,7 @@ UP 主分析 & Table、Bar Chart & 展示 UP 主影响力得分、UP 主聚类�
 \end{tabularx}
 \end{table}
 
-在图表实现中，项目没有只做单一排行榜，而是将不同粒度的 Gold 表组合成多类看板：
+在图表实现中，项目将不同粒度的 Gold 表组合成多类看板：
 
 \begin{itemize}
   \item 内容表现看板使用视频特征矩阵构造播放量与互动率散点图，用于观察高播放视频和高互动视频之间的差异。

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P04 · 爬虫技术与流程</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 26px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 14px; font-size: 58px; }
+
+  /* 蛇形流程图：两行各三节点 */
+  .flowchart { margin-top: 46px; }
+  .frow { display: flex; align-items: stretch; }
+  .fnode {
+    flex: 1; background: var(--card); border: 1px solid var(--line);
+    padding: 22px 26px; position: relative;
+  }
+  .fnode .stage {
+    font-family: var(--mono); font-size: 14px; letter-spacing: 0.18em; color: var(--pink-deep);
+  }
+  .fnode .t { font-size: 24px; font-weight: 700; margin-top: 8px; }
+  .fnode .d { font-size: 17px; color: var(--muted); line-height: 1.55; margin-top: 6px; }
+  .fnode .d code { font-family: var(--mono); font-size: 15px; color: var(--blue); }
+  .harrow {
+    flex: none; width: 52px; display: flex; align-items: center; justify-content: center;
+    color: var(--pink); font-size: 24px; font-weight: 700;
+  }
+  .vconn {
+    height: 46px; display: flex; justify-content: flex-end; padding-right: 200px;
+    align-items: center;
+  }
+  .vconn .down {
+    width: 3px; height: 100%; background: var(--line); position: relative;
+  }
+  .vconn .down::after {
+    content: ""; position: absolute; bottom: -1px; left: -6px;
+    border: 7px solid transparent; border-top: 9px solid var(--pink); border-bottom: none;
+  }
+
+  /* 底部技术要点 */
+  .techs { margin-top: 46px; display: flex; gap: 24px; }
+  .tk {
+    flex: 1; border: 1px solid var(--line); background: var(--card); padding: 22px 28px;
+    display: flex; gap: 18px; align-items: flex-start;
+  }
+  .tk img { width: 30px; height: 30px; margin-top: 4px; flex: none; }
+  .tk .mark {
+    width: 30px; height: 30px; margin-top: 4px; flex: none;
+    background: #E8F6E8; color: #2E7D32; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 600; font-size: 12px;
+  }
+  .tk .n { font-size: 20px; font-weight: 700; }
+  .tk .r { font-size: 16.5px; color: var(--muted); line-height: 1.55; margin-top: 5px; }
+  .tk .r code { font-family: var(--mono); font-size: 14.5px; color: var(--blue); }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">01 · DATA CRAWLING</div>
+      <h1 class="page-title">爬虫流程：<span class="hl">浏览器渲染</span> + 公开 API 双轨</h1>
+    </div>
+    <div class="page-sub" style="max-width:460px; text-align:right;">
+      搜索页走真实浏览器<br>详情与弹幕走更快的公开接口
+    </div>
+  </div>
+
+  <div class="flowchart">
+    <div class="frow">
+      <div class="fnode">
+        <div class="stage">SEARCH ①</div>
+        <div class="t">Playwright 打开搜索页</div>
+        <div class="d">Chromium 真实渲染，<code>await page.goto(...)</code> 异步等待 DOM 加载</div>
+      </div>
+      <div class="harrow">→</div>
+      <div class="fnode">
+        <div class="stage">SEARCH ②</div>
+        <div class="t">滚动 + 解析视频卡片</div>
+        <div class="d">页面内执行 JS：<code>eval_on_selector_all</code> 抽取标题 / 链接 / UP 主</div>
+      </div>
+      <div class="harrow">→</div>
+      <div class="fnode">
+        <div class="stage">DEDUPE ③</div>
+        <div class="t">按 BV 号去重</div>
+        <div class="d">5 种排序 × 多关键词的命中合并，每个视频只保留一份待补全记录</div>
+      </div>
+    </div>
+    <div class="vconn"><div class="down"></div></div>
+    <div class="frow">
+      <div class="fnode">
+        <div class="stage">DETAIL ④</div>
+        <div class="t">view API 补全详情</div>
+        <div class="d"><code>api.bilibili.com/x/web-interface/view</code>，失败时 Playwright 打开详情页兜底</div>
+      </div>
+      <div class="harrow">→</div>
+      <div class="fnode">
+        <div class="stage">DANMAKU ⑤</div>
+        <div class="t">弹幕 XML 接口</div>
+        <div class="d"><code>x/v1/dm/list.so?oid=cid</code>，备用 <code>comment.bilibili.com/{cid}.xml</code></div>
+      </div>
+      <div class="harrow">→</div>
+      <div class="fnode">
+        <div class="stage">OUTPUT ⑥</div>
+        <div class="t">CSV 落盘</div>
+        <div class="d">搜索命中 / 视频详情 / 弹幕 / 任务日志分别保存，直接供 Spark 读取</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="techs">
+    <div class="tk">
+      <img src="../assets/logos/python.svg" alt="Python">
+      <div><div class="n">Playwright 浏览器自动化</div><div class="r">接近真实浏览器行为，能处理前端渲染与页面结构变化</div></div>
+    </div>
+    <div class="tk">
+      <div class="mark">async</div>
+      <div><div class="n">异步 I/O</div><div class="r"><code>async_playwright()</code> + <code>await</code>，浏览器等待不写成阻塞循环</div></div>
+    </div>
+    <div class="tk">
+      <img src="../assets/logos/bilibili.svg" alt="bilibili API">
+      <div><div class="n">B 站公开接口</div><div class="r">详情与弹幕直接走 API，比逐个打开页面快一个数量级</div></div>
+    </div>
+    <div class="tk">
+      <img src="../assets/logos/pandas.svg" alt="pandas">
+      <div><div class="n">CSV 标准输出</div><div class="r">便于导入 Spark / Iceberg，也方便课程现场检查原始数据</div></div>
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">数据爬取 · CRAWLING</div><div>Playwright × bilibili API × CSV</div></div>
+</body>
+</html>

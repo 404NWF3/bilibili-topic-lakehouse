@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P12 · 挖掘结果</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 24px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 12px; font-size: 54px; }
+
+  .main { margin-top: 34px; display: flex; gap: 44px; }
+  .big { flex: 1.55; display: flex; flex-direction: column; }
+  .big .shot { flex: 1; overflow: hidden; }
+  .big .shot img { height: 100%; }
+
+  .side { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+  .finding {
+    background: var(--card); border: 1px solid var(--line); padding: 20px 26px;
+  }
+  .finding .k { font-family: var(--mono); font-size: 14px; letter-spacing: 0.16em; color: var(--pink-deep); font-weight: 600; }
+  .finding .v { font-size: 18.5px; line-height: 1.62; margin-top: 8px; color: var(--ink); }
+  .finding .v b { color: var(--pink-deep); }
+  .finding .v code { font-family: var(--mono); font-size: 15.5px; color: var(--blue); }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">04 · MINING &amp; ML</div>
+      <h1 class="page-title">挖掘结果：聚类、异常与 <span class="hl">UP 主画像</span></h1>
+    </div>
+    <div class="page-sub" style="max-width:430px; text-align:right;">
+      全部结果写回 Gold 层<br>由 dashboard 直接读取
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="big">
+      <div class="shot"><img src="../../实验截图/26-dashboard-数据挖掘.jpg" alt="数据挖掘结果 dashboard"></div>
+      <div class="shot-cap">FIG · 数据挖掘 dashboard：聚类分布 / 聚类明细 / 异常视频识别 / UP 主聚类</div>
+    </div>
+
+    <div class="side">
+      <div class="finding">
+        <div class="k">CLUSTERS</div>
+        <div class="v">视频聚成三类画像：<code>long_tail_regular</code> 长尾常规（4.86k）、<code>danmaku_active</code> 弹幕活跃（3.17k）、<code>niche_but_sticky</code> 小众高粘性（1.81k）</div>
+      </div>
+      <div class="finding">
+        <div class="k">ANOMALY</div>
+        <div class="v">识别出 <b>3,083</b> 个异常视频，最典型的是 <code>low_view_high_interaction</code>——曝光低但互动质量异常强，<b>正是"潜力股"候选</b></div>
+      </div>
+      <div class="finding">
+        <div class="k">INFLUENCE</div>
+        <div class="v">5,310 位 UP 主完成影响力打分，头部 <code>top_influence_up</code> 集中在 AI 教程与评测类创作者</div>
+      </div>
+      <div class="finding">
+        <div class="k">MEANING</div>
+        <div class="v">算法的意义：把"看了很多数据"变成<b>可解释的业务结论</b>——哪些视频热、哪些有潜力、哪些异常、哪些 UP 主有影响力</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">挖掘建模 · RESULTS</div><div>结果均落 Gold 层 ml_* / dm_* 表</div></div>
+</body>
+</html>

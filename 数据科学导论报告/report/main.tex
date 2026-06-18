@@ -1,0 +1,827 @@
+\documentclass[UTF8,zihao=-4,fontset=windows]{ctexart}
+
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  urlcolor=blue!55!black,
+  citecolor=blue!55!black
+}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist[itemize]{leftmargin=2em,topsep=2pt,itemsep=1pt}
+\setlist[enumerate]{leftmargin=2em,topsep=2pt,itemsep=1pt}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\definecolor{bili}{HTML}{FB7299}
+\definecolor{codebg}{HTML}{F7F7F9}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black},
+  stringstyle=\color{orange!70!black},
+  numberstyle=\tiny\color{gray},
+  breaklines=true,
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{black!18},
+  backgroundcolor=\color{codebg},
+  numbers=left,
+  xleftmargin=2.2em,
+  framexleftmargin=2em,
+  captionpos=b
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small B 站 AI 主题视频数据浅析}
+\lhead{\small 数据科学导论课程报告}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\vspace{-1cm}\textbf{\zihao{2}《数据科学导论》项目报告}}
+\date{}
+
+\begin{document}
+
+%================= 封面 =================
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\zihao{1}\textbf{《数据科学导论》项目报告}\par}
+\vspace{1.2cm}
+{\zihao{3}\color{bili}\textbf{哔哩哔哩 AI 主题视频数据浅析}\par}
+\vspace{0.4cm}
+{\zihao{4} ——基于湖仓架构的搜索、互动与弹幕情感分析\par}
+\vspace{2.6cm}
+{\zihao{4}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{ll}
+课程名称： & 数据科学导论 \\
+项目主题： & 哔哩哔哩 AI 主题视频数据浅析 \\
+学生姓名： & 倪伟丰 \\
+学\quad\quad 号： & 2024110089 \\
+班\quad\quad 级： & 24 大数据 2 班 \\
+院\quad\quad 系： & 信息管理与工程学院 \\
+专\quad\quad 业： & 数据科学与大数据技术 \\
+\end{tabular}\par}
+\vfill
+{\zihao{4} 2026 年 6 月\par}
+\end{titlepage}
+
+%================= 摘要 =================
+\section*{摘要}
+\addcontentsline{toc}{section}{摘要}
+本报告以哔哩哔哩（B 站）\textbf{AI / 大模型 / 智能体}主题视频为研究对象，完整实践了数据科学
+“问题定义—数据获取—存储与清洗—探索与建模—结果解释” 的工作流。我们用 62 个分层关键词、
+覆盖五种搜索排序模式，采集了 \textbf{42{,}135 条搜索命中}、\textbf{9{,}842 个去重视频}
+及约 \textbf{327 万条弹幕}；针对单页应用（SPA）动态渲染问题，采用 Playwright DOM 解析与
+B 站公开 API 相结合的方式获取数据；存储上突破课程的单库（MySQL/MongoDB）方案，采用
+Bronze/Silver/Gold 三层湖仓（Iceberg + Spark + Trino + Superset）。在分析阶段，我们既使用
+中文 RoBERTa 模型对弹幕做情感分析，又针对课程知识点补充了一套\textbf{可复现的有监督学习实验}：
+回归任务用线性/岭/Lasso/随机森林预测播放量，测试集 $R^2$ 最高达 \textbf{0.949}；分类任务用
+逻辑回归、KNN、决策树、朴素贝叶斯、随机森林识别高播放视频，随机森林 AUC 达 \textbf{0.940}。
+结果表明：B 站 AI 内容头部效应极强、播放量由互动质量主导而非粉丝基数，且不同算法在长尾偏态
+数据上的表现差异显著，验证了课程关于多重共线性、正则化、条件独立假设等知识点的实际意义。
+
+\noindent\textbf{关键词：} B 站；AI 主题；网络爬虫；数据湖仓；情感分析；回归与分类；模型评估
+
+\newpage
+\tableofcontents
+\newpage
+
+%================= 1 研究背景 =================
+\section{研究背景与选题意义}
+
+哔哩哔哩（\url{https://www.bilibili.com/}）是中国知名的视频社区，月活用户过亿，内容横跨动漫、
+游戏、科技、知识等众多圈层。2023 年以来，以 ChatGPT、Claude、DeepSeek、Qwen 为代表的大模型
+与 AI Agent 技术爆发，B 站迅速成为国内 AI 知识传播、工具测评与教程分发的主阵地。大量
+“保姆级教程”“一键搭建智能体”“模型横评”类视频涌现，既反映了技术热度，也夹杂着营销噪声。
+
+\textbf{选题意义。} 本项目把镜头对准 B 站 AI 主题视频生态，试图回答几个有现实价值的问题：
+
+\begin{itemize}
+  \item \textbf{对内容生态的反思}：AI 主题视频的播放与互动是否存在严重的头部集中？普通 UP 主
+  能否凭内容质量突围，还是流量被粉丝基数与营销主导？
+  \item \textbf{对创作者的启示}：哪些互动信号（点赞、投币、收藏、弹幕）真正驱动播放量？什么样的
+  视频“曝光不足但口碑很好”，具备成长潜力？
+  \item \textbf{对观众与平台的洞察}：弹幕情感在不同主题、不同热度区间如何分布？是否存在“高热度
+  但口碑分化”的争议性内容？
+\end{itemize}
+
+这些问题对内容创作者的选题策略、平台的推荐与治理、以及观察 AI 技术的大众认知都有参考价值，
+符合课程对“选题典型性、对社会或民众有启示意义”的要求。
+
+%================= 2 数据采集 =================
+\section{数据采集：对象、技术与反爬}
+
+\subsection{爬取对象与三层数据结构}
+研究数据全部来自 B 站公开页面与公开接口，按粒度分为三层（表~\ref{tab:layers}）。
+
+\begin{table}[H]\centering\small
+\caption{爬取的三层数据结构}\label{tab:layers}
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+数据层 & 来源 & 主要字段 \\
+\midrule
+搜索命中层 & 搜索结果页 & 标题、视频链接、BV 号、UP 主、发布日期文本、关键词、排序模式、页码、页内排名 \\
+视频详情层 & view API & aid、cid、分 P 列表、简介、精确发布时间、播放、弹幕、评论、点赞、投币、收藏、转发 \\
+弹幕事件层 & 弹幕 XML & 发送进度、发送时间、模式、字号、颜色、用户哈希、弹幕 id、文本内容 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{反爬挑战之一：SPA 单页应用与动态渲染}
+B 站搜索结果页是典型的\textbf{单页应用（SPA）}：服务器返回的初始 HTML 几乎不含视频数据，
+真正的视频卡片由前端 JavaScript 在浏览器中异步渲染。若直接用 \verb|requests.get(url).text|
+抓取，得到的多是空壳 DOM，拿不到标题、UP 主、链接等信息。这正是课程“JavaScript、AJAX 与
+动态网页”一章强调的核心难点：\emph{看得到的页面 $\neq$ 下载到的 HTML}。
+
+针对 SPA，课程给出两种策略：分析 AJAX 接口、或用 Selenium/Playwright 模拟浏览器渲染。本项目
+\textbf{两者结合}——搜索阶段用浏览器渲染抓 DOM，详情/弹幕阶段用 API。
+
+\subsection{爬虫方案的演进与实证}
+本项目的爬虫技术路线在课程平时作业（2026-04-07《基于 BS4 与 Playwright 的 B 站视频信息爬取》）
+中先以单一爆火关键词验证、再推广到全量。下面用该作业的真实实验截图复盘“为什么最终选择
+Playwright + API”这一关键决策。
+
+\textbf{第一步：分析搜索页 URL 规律。} 在 B 站搜索关键词后跳转到 \verb|search.bilibili.com/all|，
+通过替换 \verb|keyword| 参数即可复用同一套抓取逻辑，翻页规律为第 $n$ 页追加
+\verb|page=n| 与 \verb|o=(n-1)*30|（图~\ref{fig:hwsearch}）。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{figures/hw/search_page.png}
+\caption{搜索结果页与 URL 规律分析（课程爬虫作业）}\label{fig:hwsearch}
+\end{figure}
+
+\textbf{第二步：requests + BeautifulSoup 的局限。} 用 BS4+lxml 解析静态 HTML，\textbf{第 1 页
+可稳定解析出 42 条视频卡片}（图~\ref{fig:hwbs4} 左）；但第 2 页及之后请求虽返回 HTTP 200，
+HTML 中却\textbf{缺少视频容器}，解析结果为空。
+
+\textbf{第三步：定位反爬根因——SPA。} 排查发现核心数据被嵌入在页面的
+\verb|window.__pinia| JavaScript 变量中（经过混淆压缩），页面依赖 JS 动态渲染
+（图~\ref{fig:hwbs4} 右），印证了 \S2.2 的判断：服务器返回的 HTML 只是空壳，
+\verb|requests| 无法触发前端渲染。
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/bs4_page1.png}
+\caption{BS4 仅第 1 页成功（42 条）}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/pinia_spa.png}
+\caption{数据藏于 \texttt{window.\_\_pinia}}\end{subfigure}
+\caption{requests+BS4 翻页失效及其 SPA 根因（课程爬虫作业）}\label{fig:hwbs4}
+\end{figure}
+
+\textbf{第四步：Playwright 两阶段方案。} 改用 Playwright 驱动真实浏览器后，第 1–30 页
+均稳定解析出 42 条卡片、共 1{,}260 条，按视频 URL 去重得 \textbf{788 条}（图~\ref{fig:hwpw} 左）；
+第二阶段以这 788 条为输入进入详情页补抓发布时间、简介、点赞、投币、收藏、转发，
+\textbf{654 条成功（约 83\%）}（图~\ref{fig:hwpw} 右），失败主要源于个别页面加载慢、结构差异
+与互动区渲染时机不一致。这一实证直接支撑了本项目全量阶段“Playwright 抓搜索 DOM + API 抓详情/
+弹幕”的技术选型。
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/pw_stage1a.png}
+\caption{阶段一：去重后 788 条}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/pw_stage2.png}
+\caption{阶段二：详情补抓结果}\end{subfigure}
+\caption{Playwright 两阶段抓取的运行结果（课程爬虫作业）}\label{fig:hwpw}
+\end{figure}
+
+\subsection{DOM 解析：Playwright 驱动 Chromium}
+搜索阶段采用 Playwright 异步驱动无头 Chromium：打开搜索 URL，等待视频卡片选择器出现，
+滚动页面触发懒加载，再在浏览器上下文中执行 JavaScript，对 DOM 节点做结构化抽取
+（代码~\ref{lst:dom}）。相比 BeautifulSoup/XPath 解析静态 HTML，Playwright 能真实执行 JS、
+应对前端结构变化，是“可见即可爬”的稳健方案。
+
+\begin{lstlisting}[language=Python,caption={Playwright + DOM 解析（节选自 search.py）},label={lst:dom}]
+await page.goto(search_url, wait_until="domcontentloaded", timeout=45000)
+await page.wait_for_selector("div.bili-video-card, div.video-list-item", timeout=15000)
+for _ in range(config.search.scroll_steps):          # 滚动触发懒加载
+    await page.mouse.wheel(0, 1400)
+    await page.wait_for_timeout(500)
+rows = await page.eval_on_selector_all(              # 在 DOM 中执行 JS 抽取
+    "div.bili-video-card, div.video-list-item, div.video-item",
+    """cards => cards.map(card => {
+        const info = card.querySelector('div.bili-video-card__info--right') || card;
+        const link = info.querySelector("a[href*='/video/']");
+        const title = info.querySelector('h3.bili-video-card__info--tit') || link;
+        return { title: title?.getAttribute('title') || title?.textContent,
+                 video_url: link?.href, up_name: ..., publish_date_text: ... };
+    }).filter(x => x.video_url)""")
+\end{lstlisting}
+
+\subsection{API 的发现与复用}
+课程指出 API 通常以 JSON 返回，比解析 HTML 更稳定。我们在浏览器开发者工具的 \textbf{Network 面板}
+中观察 XHR/Fetch 请求，定位到两个稳定的公开接口：
+
+\begin{itemize}
+  \item \textbf{视频详情}：\verb|https://api.bilibili.com/x/web-interface/view?bvid=...|，返回
+  \verb|data.stat| 中的播放、弹幕、点赞、投币、收藏、转发，以及 \verb|pages| 分 P 列表。
+  \item \textbf{弹幕}：\verb|https://api.bilibili.com/x/v1/dm/list.so?oid={cid}|，返回弹幕 XML；
+  备用端点 \verb|https://comment.bilibili.com/{cid}.xml|。
+\end{itemize}
+
+发现接口的关键是抓住请求规律：详情接口以 BV 号为参数，弹幕接口以分 P 的 cid 为参数，因此
+必须\textbf{先详情、后弹幕}，形成 BV $\to$ cid $\to$ 弹幕 的依赖链。详情走 API 而非逐个打开
+详情页，速度快一个数量级；API 失败时再用 Playwright 读取页面 \verb|window.__INITIAL_STATE__|
+作为兜底。
+
+\subsection{为什么要在五种模式下爬取}
+B 站搜索对每个关键词的\textbf{可翻页深度有限}（实际只能取到前若干页，且排名靠后结果高度同质），
+单一排序无法覆盖一个主题的全貌。为提升召回覆盖面，本项目对每个关键词覆盖\textbf{五种排序模式}
+（表~\ref{tab:modes}），由 \verb|order| 参数切换：
+
+\begin{table}[H]\centering\small
+\caption{五种搜索模式与 URL 参数}\label{tab:modes}
+\begin{tabularx}{0.92\textwidth}{l l Y}
+\toprule
+模式 & order 参数 & 偏向召回的视频 \\
+\midrule
+综合 comprehensive & 空 & 平台综合推荐，主题代表性强 \\
+最多播放 most\_views & click & 头部高播放视频 \\
+最新发布 latest & pubdate & 最新内容，捕捉趋势 \\
+最多弹幕 most\_danmaku & dm & 高互动/争议视频 \\
+最多收藏 most\_favorites & stow & 高收藏的“干货”教程 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+五种排序对同一关键词给出五个不同的排序视角，按 \textbf{BV 号去重合并}后，可以同时覆盖
+“最热、最新、最具互动、最受珍藏”的多类视频，显著降低单一排序的偏差。翻页规律为：第一页不带
+\verb|page|；从第二页起追加 \verb|page=页码| 与偏移量 \verb|o=(page-1)*30|，与课程 AJAX 分页
+（\verb|offset=page*limit|）思路一致。
+
+\subsection{反爬机制与合规应对}
+采集中遇到并处理了多种反爬与稳定性问题（表~\ref{tab:anti}），所有手段都以\textbf{合规、低压力}为前提。
+
+\begin{table}[H]\centering\small
+\caption{遇到的反爬/稳定性问题与应对}\label{tab:anti}
+\begin{tabularx}{\textwidth}{l Y}
+\toprule
+问题 & 应对 \\
+\midrule
+SPA 动态渲染 & Playwright 模拟浏览器渲染 + 等待选择器 + 滚动懒加载 \\
+搜索翻页深度受限 & 五种排序模式 + 关键词分层（核心词/厂商/工具链/AI 编程/组合词）扩大召回 \\
+访问频率限制（HTTP 412 等） & 全局限速 2 req/s、随机延迟与抖动、合理 User-Agent/Referer \\
+弹幕端点不稳定 & 主备双端点、失败立即降级、连续失败 3 次熔断 5 分钟 \\
+海量任务中断 & 任务日志 + 断点续爬，跳过已成功任务 \\
+脏响应（含空字节、压缩编码） & 多重解码（utf-8/zlib/gzip）、含 NUL 记录标记 skipped 不阻塞 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+弹幕阶段用 4 个 worker 在共享限速下并发，分 P 任务\textbf{轮询调度}，避免长课程（几十个分 P）
+长期霸占队列。我们遵守课程强调的爬虫伦理：只采集公开数据、控制频率、不绕过登录与权限、对
+用户标识仅保留哈希（\verb|mid_hash|）而非真实身份。
+
+\subsection{采集规模}
+最终（\verb|manifest.json|，2026-06-03）共获得 \textbf{42{,}135 条搜索命中}、
+\textbf{9{,}842 个去重视频}（其中 9{,}822 个详情成功），弹幕明细约 \textbf{327 万条}、原始 XML
+约 6.8 万个分 P 文件。数据来源真实、可追溯，满足课程对“数据量”和“数据来源标注”的要求。
+
+%================= 3 数据存储 =================
+\section{数据存储：从课程数据库到数据湖仓}
+
+\subsection{为什么不用单一数据库}
+课程的存储要求通常用 MySQL（关系型）或 MongoDB（文档型）即可满足。但本项目数据具有三个特点：
+\textbf{(1) 体量大}（百万级弹幕）；\textbf{(2) 多源异构}（搜索/详情/弹幕三张表 + 弹幕文本）；
+\textbf{(3) 分析以多维聚合为主}（按主题、UP 主、时间、情感下钻）。单一 OLTP 数据库在大规模
+聚合分析（OLAP）下并不高效，且原始数据一旦清洗就难以回溯。因此我们采用\textbf{数据湖仓
+（Lakehouse）}的 Bronze/Silver/Gold 分层架构。
+
+\begin{table}[H]\centering\small
+\caption{课程单库方案与本项目湖仓方案对比}\label{tab:dwcmp}
+\begin{tabularx}{\textwidth}{l Y Y}
+\toprule
+维度 & 课程单库（MySQL/MongoDB） & 本项目湖仓（Iceberg） \\
+\midrule
+定位 & OLTP 事务存储 & OLAP 分析 + 原始可追溯 \\
+数据可回溯 & 清洗后原始易丢失 & Bronze 永久保留原始层 \\
+分析性能 & 大表多维聚合慢 & 列式存储 + Trino MPP 查询 \\
+可复用性 & 清洗逻辑耦合 & Silver 标准化层可复用 \\
+扩展性 & 单机为主 & 存算分离，按需扩展 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Bronze / Silver / Gold 三层与星座模型}
+\begin{itemize}
+  \item \textbf{Bronze（原始层）}：四个 CSV（搜索命中、视频、弹幕、弹幕任务）经 Kafka/Spark 原样
+  落入 Iceberg 原始表，保留全部原始字段，可追溯。
+  \item \textbf{Silver（规范层）}：清洗文本、解析时间与数字、按 BV/dmid 去重、拆分分 P、派生互动
+  指标，并对弹幕做情感标注。
+  \item \textbf{Gold（分析层）}：构建\textbf{星座模型}——维度表 \verb|dim_video|、\verb|dim_up|、
+  \verb|dim_topic|、\verb|dim_time|，事实表 \verb|fact_video_snapshot|、\verb|fact_topic_video|、
+  \verb|fact_danmaku_event|，并进一步生成数据集市与挖掘表（热门评分、聚类、异常、UP 影响力等）。
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/screens/gold_er.png}
+\caption{Gold 星座模型与弹幕事实表 ER 关系}\label{fig:golder}
+\end{figure}
+
+\subsection{技术栈与数据流}
+存储与查询栈完全容器化（\verb|docker-compose|）：Kafka（消息）、MinIO（S3 对象存储，保存 Iceberg
+数据文件）、Hive Metastore（表元数据）、Spark 4.1（ETL 与 ML）、Trino 449（MPP SQL 查询）、
+Superset（可视化）。数据流为：
+
+\begin{center}
+\small CSV $\to$ Kafka/Spark $\to$ \textbf{Bronze}(Iceberg) $\to$ \textbf{Silver} $\to$
+\textbf{Gold}(星座模型 + 挖掘表) $\to$ Trino $\to$ Superset Dashboard
+\end{center}
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.48\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/bronze_raw.png}
+\caption{Bronze 原始表}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/gold_tables.png}
+\caption{Gold 层表清单}\end{subfigure}
+\caption{湖仓落地证据：数据确已进入各层并可查询}\label{fig:lake}
+\end{figure}
+
+\subsection{Python 如何与数据仓库交互}
+课程要求展示 Python 与存储的交互。本项目支持两条只读通道：
+
+\begin{lstlisting}[language=Python,caption={Python 通过 Trino DBAPI 查询 Gold 表},label={lst:trino}]
+import trino, pandas as pd
+conn = trino.dbapi.connect(host="localhost", port=8080, user="student",
+                           catalog="iceberg", schema="gold")
+sql = """SELECT hot_level, COUNT(*) AS video_count, AVG(hot_score) AS avg_hot_score
+         FROM iceberg.gold.ml_hot_video_score GROUP BY hot_level ORDER BY 3 DESC"""
+df = pd.read_sql(sql, conn)        # 直接得到 pandas DataFrame
+\end{lstlisting}
+
+写入侧由 Spark 完成：ETL 作业用 \verb|spark.table("iceberg.silver.bili_video")| 读取、用
+\verb|CREATE TABLE ... USING iceberg AS SELECT ...| 物化 Gold 表。Trino 面向分析师与 Superset
+提供标准 SQL 接口，Spark 面向工程师提供 DataFrame API，二者共享同一份 Iceberg 数据与 Hive
+元数据，体现了存算分离、读写分工的湖仓优势。
+
+%================= 4 预处理 =================
+\section{数据预处理}
+
+\subsection{为什么需要预处理}
+课程指出现实数据通常是“脏”的：不完整、有噪声、不一致。本项目原始数据存在缺失互动值、时间为
+文本（如“03-07”）、计数被千分位/“万”污染、弹幕重复、长尾极端值等问题，必须先清洗再分析。
+
+\subsection{主要预处理步骤}
+\begin{enumerate}
+  \item \textbf{去重}：视频按 \verb|bvid| 保留详情成功记录；搜索命中按 BV+关键词+排序+页+排名去重；
+  弹幕优先按 \verb|dmid|、否则按 (bvid, cid, progress, content) 稳定哈希去重。
+  \item \textbf{类型转换}：播放/点赞/投币/收藏/评论/弹幕/转发转整数；发布、抓取、弹幕发送时间转为
+  时间戳。
+  \item \textbf{缺失值处理}：空串、\verb|--|、\verb|-|、“未知”统一为缺失；文本缺失填 \verb|unknown|，
+  数值缺失填 0（计数缺失在业务上等价于 0，对应课程“固定值填补”）。
+  \item \textbf{结构化拆分}：\verb|pages_json| 拆成分 P 表（bvid+cid+page+part）。
+  \item \textbf{指标派生}：总互动数、每万播放互动数、点赞率/投币率/收藏率/评论率、视频年龄等。
+  \item \textbf{对数变换}：对长尾计数字段做 \verb|log1p|，缓解极端头部视频对模型的压制。
+\end{enumerate}
+
+\subsection{离群值、分布与对数变换的效果}
+描述性统计显示数据极度右偏：播放量\textbf{中位数仅约 1.37 万}，\textbf{均值却高达 34.2 万}，
+最大值超过 \textbf{2{,}176 万}，99\% 分位约 470 万。均值远大于中位数是典型的右偏长尾，少数爆款
+视频拉高了整体（图~\ref{fig:dist} 左）。直接建模会被极端值主导，因此对计数字段做 \verb|log1p|
+变换后分布近似对称（图~\ref{fig:dist} 右），箱线图（图~\ref{fig:box}）显示变换后各指标尺度
+可比、离群点收敛，为后续回归打下基础。这正是课程“离散程度、箱线图与 IQR 离群规则、归一化/
+标准化”知识点的实际应用。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{figures/view_distribution.png}
+\caption{播放量原始分布（右偏长尾）与 log1p 变换后分布（近似对称）}\label{fig:dist}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\textwidth]{figures/boxplot.png}
+\caption{各计数指标 log1p 后的箱线图}\label{fig:box}
+\end{figure}
+
+\subsection{相关性分析}
+由于各指标不服从正态分布，采用\textbf{斯皮尔曼（Spearman）相关系数}衡量单调相关性
+（图~\ref{fig:corr}）。结果显示互动类指标两两强正相关：点赞与投币 $\rho=0.93$、播放与点赞
+$\rho=0.97$。这说明当一个视频能吸引某种互动时，其它互动也会同步增强，但也提示
+\textbf{特征间高度共线}，对线性回归构成隐患（见 \S5.4）。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\textwidth]{figures/corr_heatmap.png}
+\caption{互动指标 Spearman 相关系数矩阵}\label{fig:corr}
+\end{figure}
+
+\subsection{标准化}
+进入建模前，对数值特征做 \textbf{Z-score 标准化} $x'=(x-\mu)/\sigma$。标准化对依赖距离/梯度的
+模型（KNN、逻辑回归、KMeans）尤为必要，可避免量纲大的特征主导距离计算。树模型对尺度不敏感，
+但纳入统一管线不影响其结果。
+
+\subsection{预处理与探索性可视化的完整实证}
+\S4.1–4.5 给出了本项目 AI 主题全量数据的预处理要点。事实上，这套预处理与可视化方法在课程
+平时作业（2026-05-27《数据预处理与可视化》）中已对一份 B 站视频数据集做过\textbf{覆盖全部
+课程知识点}的系统实践——该数据集围绕“OpenClaw”这一爆火的 AI 智能体工具及其相关关键词采集，
+原始 \textbf{11{,}339 行 $\times$ 27 列}，可进入分析的成功详情样本 \textbf{11{,}324 行}，覆盖
+\textbf{5{,}038} 位 UP 主，发布时间跨 2018-11 至 2026-05。下列图表均为该实验真实结果，其方法被
+本项目湖仓 Silver 层完全复用。
+
+\subsubsection{基本统计特征}
+数值变量普遍极度右偏：播放数均值 16{,}050、中位数仅 611、最大 525.7 万，\textbf{偏度 21.5、
+峰度 800}（典型长尾）；弹幕、评论、点赞、收藏、转发同样高偏。因此分析必须以中位数、分位数、
+对数尺度为主，均值仅作参考——这与 \S4.3 的结论一致。
+
+\subsubsection{缺失值的分层处理}
+缺失分三类并区别处理：\textbf{(1) 结构性缺失}（如“标题必须包含”为空表示
+未限定、“搜索排序参数”为空表示默认）用业务语义标签补齐；\textbf{(2) 文本缺失}（简介为空）新增
+“简介缺失”布尔标记并补空串；\textbf{(3) 抓取失败导致的数值缺失}\emph{不可}填 0（会把“未知”误读为
+“零播放/零互动”），故正式表现分析只用“详情抓取成功且发布时间可解析”的样本。进一步检查发现缺失
+集中于少数字段而非全表随机散落，支持上述分层策略。
+
+\subsubsection{异常值检测与缩尾处理}
+采用 \textbf{IQR 法}（$>Q_3+1.5\,IQR$ 标记为统计异常）与\textbf{分位数法}（$>$P99 标记为 Top 1\%
+极端值）双重规则。内容平台的高播放/高收藏视频多为真实头部内容，\textbf{异常即价值}，故不删除，
+而是构造 \verb|*_winsor99| 缩尾字段：原始值用于榜单与业务解释，缩尾值用于盒形图、标准化与建模。
+图~\ref{fig:hwbox} 对比了原始值与 P99 缩尾值（纵轴 log1p），缩尾后箱体与须线更稳定、更可横向比较。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{figures/hw/boxplot_winsor.png}
+\caption{原始值与 P99 缩尾值盒形图对比（课程预处理作业）}\label{fig:hwbox}
+\end{figure}
+
+\subsubsection{数据编码与标准化}
+编码分三部分：布尔变量（是否组合检索、简介缺失、标题含“教程/部署/风险”等）转 0/1；分类变量
+（搜索排序、查询主题、播放量级）做 One-Hot；连续数值保留 winsor99 版本。标准化同时实现
+\textbf{Z-score}（适合近似对称）与 \textbf{Robust}（减中位数除以 IQR，适合长尾），长尾指标优先
+\verb|winsor99 + robust|。标准化\textbf{不覆盖}原始清洗数据，而是另存特征矩阵：原始值用于解释、
+标准化值用于算法，这与 \S4.5 的做法一致。
+
+\subsubsection{分类比例与变量关系强度}
+分类比例图（图~\ref{fig:hwcat}）显示样本由多个检索任务组合而成，综合排序占比最高、低播放与
+中腰部视频占多数，因此解释结论时必须把“搜索策略”纳入考虑。变量关系强度分两类：数值变量用
+\textbf{Spearman}（图~\ref{fig:hwrel} 左），点赞、收藏、播放与总互动两两强正相关
+（如 $\log$ 点赞–$\log$ 总互动 $\rho=0.974$）；分类变量用 \textbf{Cramér's V}（图~\ref{fig:hwrel} 右）
+衡量主题、排序、播放量级、标题标签间的关联强度。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/hw/category_ratio.png}
+\caption{分类比例：主题、搜索排序与播放量级分布（课程预处理作业）}\label{fig:hwcat}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.52\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/spearman.png}
+\caption{Spearman 相关（数值变量）}\end{subfigure}\hfill
+\begin{subfigure}{0.44\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/cramersv.png}
+\caption{Cramér's V（分类变量）}\end{subfigure}
+\caption{两类变量的关系强度分析（课程预处理作业）}\label{fig:hwrel}
+\end{figure}
+
+\subsubsection{进阶探索性可视化}
+在标准预处理之上，作业进一步用六类更具解释张力的图刻画平台注意力结构（图~\ref{fig:hwadv1}、
+\ref{fig:hwadv2}）：
+
+\begin{itemize}
+  \item \textbf{头部集中度（Pareto/洛伦兹曲线）}：Top 1\%/5\%/10\% 视频分别贡献约
+  \textbf{47.4\%/79.5\%/89.6\%} 的总播放量，洛伦兹曲线大幅偏离对角线——这是“均值失真、必须用
+  中位数与缩尾”的最直接证据。
+  \item \textbf{搜索排名衰减}：排名 1–5 的视频播放中位数约 2{,}032，81–160 区间降至约 977，
+  体现搜索位置效应。
+  \item \textbf{规模–粘性四象限}：以播放量为传播规模、每万播放互动为粘性，四类视频占比约
+  27.2\%/22.8\%/22.9\%/27.1\%，说明“播放规模”与“用户粘性”是两个独立维度。
+  \item \textbf{标题关键词提升}：标题含“资料”使收藏中位数提升约 2.8 倍、播放约 1.49 倍；含“风险”
+  则普遍低于基准，说明标题策略显著影响表现。
+  \item \textbf{主题画像热力图}与\textbf{时间维度}（月度趋势、星期-小时热力图）进一步刻画主题差异
+  与发布节奏。
+\end{itemize}
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/pareto.png}
+\caption{头部集中度（Pareto/洛伦兹）}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/rank_decay.png}
+\caption{搜索排名衰减}\end{subfigure}
+
+\vspace{4pt}
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/quadrant.png}
+\caption{规模–粘性四象限}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/title_keyword.png}
+\caption{标题关键词表现提升}\end{subfigure}
+\caption{平台注意力结构的进阶可视化（课程预处理作业）}\label{fig:hwadv1}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/scatter_engage.png}
+\caption{播放量 vs 每万播放互动}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/topic_heat.png}
+\caption{查询主题画像热力图}\end{subfigure}
+
+\vspace{4pt}
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/time_trend.png}
+\caption{月度发布量与播放趋势}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/hw/week_hour.png}
+\caption{发布星期-小时热力图}\end{subfigure}
+\caption{互动结构、主题与时间维度的探索性可视化（课程预处理作业）}\label{fig:hwadv2}
+\end{figure}
+
+%================= 5 数据挖掘与机器学习 =================
+\section{数据挖掘与机器学习}
+
+\subsection{总览}
+本项目的分析建模分为三条线：\textbf{(1) 弹幕情感分析}（预训练深度模型）；
+\textbf{(2) 有监督学习实验}（回归 + 分类，严格对齐课程知识点与评估方法）；
+\textbf{(3) 无监督挖掘}（KMeans 聚类与湖仓 Gold 挖掘表）。对应课程机器学习三要素 TEP：
+任务（Task）、经验（Experience，9{,}789 个有效视频 / 百万弹幕）、性能（Performance，下文各项 metric）。
+
+\subsection{弹幕情感分析：中文 RoBERTa}
+\textbf{原理与选型。} 弹幕是短文本、口语化、含网络用语，规则词典难以覆盖。我们选用中文情感分类
+预训练模型 \textbf{IDEA-CCNL/Erlangshen-RoBERTa-110M-Sentiment}。RoBERTa 基于 Transformer 自注意力
+编码句子语义，在大规模中文语料上预训练，再在情感语料上微调，输出 positive/negative 概率；本项目
+取正向概率作为 \verb|sentiment_score|，并按阈值映射为 positive/neutral/negative。相比朴素贝叶斯
+词频模型，它能理解语序与上下文，对反讽、否定更稳健。对去重弹幕批量推理（max\_length=96）后，
+情感结果回连到弹幕事件表与视频画像表，得到每个视频/主题/时段的正负向比例（图~\ref{fig:sent}）。
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/sentiment_run.png}
+\caption{情感分析作业运行}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/sentiment_silver.png}
+\caption{弹幕情感得分（Silver 表）}\end{subfigure}
+\caption{弹幕情感分析的运行与结果}\label{fig:sent}
+\end{figure}
+
+\subsection{有监督学习：实验设计与评估方法}
+为严格对应课程“模型评估”章节，所有有监督实验统一采用：\textbf{留出法}（70\% 训练 / 30\% 测试，
+分类用分层抽样）与 \textbf{5 折交叉验证}双重评估，固定 \verb|random_state=42| 保证可复现。回归
+报告 $R^2$、RMSE、MAE；分类报告准确率、精确率、召回率、F1、AUC。实验代码见
+\verb|report/run_experiments.py|，基于 scikit-learn，可一键复跑。
+
+\subsection{任务一：回归——用互动指标预测播放量}
+\textbf{任务与特征。} 目标 $y=\log_1p(\text{播放量})$，特征为点赞、投币、收藏、评论、弹幕、转发的
+对数计数及标题长度、分 P 数。先用\textbf{方差膨胀系数（VIF）}诊断共线性：收藏 14.0、投币 13.6、
+点赞 11.9 均\textbf{超过 10}，存在严重多重共线性（与 \S4.4 相关性结论一致）。这正是课程引入
+\textbf{正则化回归}的动机——普通最小二乘在共线性下系数不稳定。
+
+\textbf{模型原理。} 线性回归最小化 $\sum_i (y_i-x_i^\top w)^2$；岭回归（$L_2$）加罚项
+$\lambda\lVert w\rVert_2^2$ 缩小系数、缓解共线性；Lasso（$L_1$）加 $\lambda\lVert w\rVert_1$ 可将
+部分系数压为 0、实现特征选择；随机森林通过 Bagging 集成多棵决策树，能拟合非线性与交互。
+
+\begin{table}[H]\centering\small
+\caption{回归模型在测试集与 5 折交叉验证上的表现（目标为 log1p 播放量）}\label{tab:reg}
+\begin{tabular}{lccccc}
+\toprule
+模型 & $R^2$(测试) & RMSE(测试) & MAE(测试) & $R^2$(CV 均值) & $R^2$(CV 标准差) \\
+\midrule
+线性回归 & 0.9298 & 0.8680 & 0.6397 & 0.9306 & 0.0013 \\
+岭回归 $L_2$ & 0.9298 & 0.8680 & 0.6397 & 0.9306 & 0.0013 \\
+Lasso $L_1$ & 0.9299 & 0.8674 & 0.6401 & 0.9298 & 0.0016 \\
+\textbf{随机森林} & \textbf{0.9489} & \textbf{0.7403} & \textbf{0.5367} & \textbf{0.9493} & 0.0014 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{结果与判读。} 四个模型测试集 $R^2$ 均在 0.93 以上，随机森林最高达 \textbf{0.949}，且
+交叉验证均值与测试集几乎一致、标准差仅约 0.001，说明\textbf{模型稳定、未过拟合、泛化良好}。从
+$R^2$（解释了约 95\% 的播放量方差）与较低的 RMSE/MAE 看，这是一个\textbf{好的回归模型}。岭回归
+与线性回归结果几乎相同，说明在对数尺度 + 标准化后共线性的危害已被显著抑制；随机森林的优势则
+来自对非线性与特征交互的刻画。岭迹图（图~\ref{fig:ridge}）显示随正则强度增大系数平滑收缩，
+约 $\alpha\approx1$ 时趋于稳定，与课程岭迹图选参思想一致；岭回归系数（图~\ref{fig:regfig} 左）
+表明\textbf{点赞、收藏对播放量的正向贡献最大}。预测-实际散点（图~\ref{fig:regfig} 右）紧贴对角线，
+进一步佐证拟合质量。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.7\textwidth]{figures/ridge_trace.png}
+\caption{岭迹图：系数随正则强度 $\alpha$ 的变化}\label{fig:ridge}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/ridge_coef.png}
+\caption{岭回归标准化系数}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/reg_pred_vs_true.png}
+\caption{预测 vs 实际}\end{subfigure}
+\caption{回归模型的系数解释与拟合诊断}\label{fig:regfig}
+\end{figure}
+
+\subsection{任务二：分类——识别“高播放”视频}
+\textbf{任务与特征。} 把播放量进入前 25\%（阈值约 17.5 万）的视频标为正类（占比 25\%），用
+\textbf{归一化质量特征}（点赞率、投币率、收藏率、评论率、弹幕率、每万播放互动、标题/简介长度、
+分 P 数、关键词覆盖数、搜索命中数）预测。注意特征采用\textbf{按播放归一化的“率”}而非绝对计数，
+避免直接用播放相关量造成信息泄漏，使任务更具挑战与现实意义：\emph{能否仅凭内容质量与曝光信号
+判断一个视频会不会火？}
+
+\textbf{模型原理。} 逻辑回归用 Sigmoid 输出正类概率、以对数似然为目标；KNN 由最近 $k$ 个邻居投票，
+依赖距离度量；决策树按信息增益/基尼指数递归划分、可解释性强；高斯朴素贝叶斯假设特征在类别下
+条件独立、服从高斯分布；随机森林集成多棵树降低方差。
+
+\begin{table}[H]\centering\small
+\caption{分类模型在测试集与 5 折交叉验证上的表现（正类=高播放）}\label{tab:clf}
+\begin{tabular}{lcccccc}
+\toprule
+模型 & 准确率 & 精确率 & 召回率 & F1 & AUC & F1(CV 均值) \\
+\midrule
+逻辑回归 & 0.7838 & 0.6911 & 0.2439 & 0.3605 & 0.7868 & 0.3538 \\
+KNN($k=15$) & 0.7913 & 0.6139 & 0.4441 & 0.5154 & 0.7968 & 0.5316 \\
+决策树 & 0.8509 & 0.7569 & 0.5940 & 0.6656 & 0.8986 & 0.6924 \\
+高斯朴素贝叶斯 & 0.3609 & 0.2760 & 0.9591 & 0.4286 & 0.7000 & 0.4260 \\
+\textbf{随机森林} & \textbf{0.8853} & \textbf{0.8049} & \textbf{0.7139} & \textbf{0.7567} & \textbf{0.9398} & \textbf{0.7692} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{结果与判读。} 随机森林全面领先：准确率 0.885、F1 0.757、\textbf{AUC 0.940}，交叉验证 F1 均值
+0.769、标准差仅 0.022，是\textbf{一个区分能力强且稳定的好模型}。AUC 由高到低为
+随机森林 $>$ 决策树 $>$ KNN $>$ 逻辑回归 $>$ 朴素贝叶斯（图~\ref{fig:roc}）。几个值得讨论的现象：
+
+\begin{itemize}
+  \item \textbf{逻辑回归}准确率尚可（0.78）但召回率仅 0.24——它倾向把样本判为多数类（普通视频），
+  说明质量特征与播放是\emph{非线性}关系，线性边界不足。
+  \item \textbf{朴素贝叶斯}准确率最低（0.36）、召回率却高达 0.96：它把大量视频判为高播放。原因正是
+  课程指出的局限——\textbf{条件独立假设被破坏}（点赞率、投币率、收藏率高度相关）且“率”特征严重
+  偏态、不满足高斯假设，导致概率估计失真。这是一个反例，恰好印证了课程对朴素贝叶斯适用条件的论述。
+  \item \textbf{随机森林/决策树}凭借非线性划分与对偏态特征的鲁棒性表现最好。特征重要性
+  （图~\ref{fig:rf} 右）显示\textbf{收藏率、每万播放互动、评论率}是识别高播放视频的最强信号。
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\textwidth]{figures/roc_curve.png}
+\caption{五个分类模型的 ROC 曲线（高播放视频识别）}\label{fig:roc}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.42\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/confusion_matrix.png}
+\caption{随机森林混淆矩阵}\end{subfigure}\hfill
+\begin{subfigure}{0.56\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/rf_importance.png}
+\caption{随机森林特征重要性}\end{subfigure}
+\caption{最优分类模型的混淆矩阵与特征重要性}\label{fig:rf}
+\end{figure}
+
+\subsection{任务三：无监督——KMeans 视频聚类}
+对 log 计数与互动率特征标准化后做 KMeans 聚类。用\textbf{肘部法}与\textbf{轮廓系数}辅助选 $k$
+（图~\ref{fig:ksel}），综合取 $k=4$，轮廓系数约 0.39。PCA 二维投影（图~\ref{fig:kmeans}）显示
+聚类结构清晰，画像（表~\ref{tab:cluster}）可解释为：\textbf{低播放长尾}、\textbf{中腰部活跃}、
+\textbf{头部爆款}，以及一个仅含极少数视频、每万播放互动异常高的\textbf{离群小簇}——后者也提示
+KMeans 对离群点敏感，与课程对其优缺点的讨论一致。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/kmeans_select_k.png}
+\caption{KMeans 选 $k$：肘部法（左）与轮廓系数（右）}\label{fig:ksel}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\textwidth]{figures/kmeans_pca.png}
+\caption{KMeans 视频聚类（$k=4$，PCA 二维投影）}\label{fig:kmeans}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{四个视频簇的画像（中位数）}\label{tab:cluster}
+\begin{tabular}{cccccc}
+\toprule
+簇 & 视频数 & 播放中位数 & 每万播放互动 & 点赞率 & 弹幕中位数 \\
+\midrule
+低播放长尾 & 3501 & 377 & 642 & 0.02 & 0 \\
+中腰部活跃 & 3272 & 18{,}831 & 897 & 0.02 & 27 \\
+离群小簇 & 4 & 19 & 155{,}568 & 5.48 & 0 \\
+头部爆款 & 3012 & 469{,}960 & 769 & 0.03 & 457 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{湖仓 Gold 层的可解释挖掘表}
+除上述 sklearn 实验外，湖仓在 Gold 层用 Spark MLlib 与规则进一步沉淀了可被 SQL/看板直接消费的
+挖掘表：\textbf{热门评分 hot\_score}（播放/互动/弹幕/情感/搜索排名的百分位加权）、
+\textbf{潜力评分 potential\_score}（“互动质量排名高于曝光排名”的成长型视频）、
+\textbf{异常识别}（爆款、低播放高互动、高播放低互动、高弹幕负向情感等规则）、
+\textbf{KMeans 视频/UP 主聚类}、\textbf{UP 主影响力评分}与\textbf{主题画像/重叠}等
+（图~\ref{fig:mining}）。它们把“看了很多数据”转化为可解释的业务结论。
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/mining1.png}
+\caption{数据挖掘作业运行}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/mining2.png}
+\caption{挖掘结果表}\end{subfigure}
+\caption{Gold 层数据挖掘的运行与产出}\label{fig:mining}
+\end{figure}
+
+%================= 6 可视化 =================
+\section{结果可视化}
+主可视化在 Superset 完成：Superset 连接 Trino，Trino 查询 Iceberg Gold 表，看板直接面向数据仓库
+分析层，支持交互筛选与下钻。看板分为总览、内容表现、主题分析、UP 主分析、弹幕分析、情感分析、
+数据挖掘等模块（图~\ref{fig:dash1}、\ref{fig:dash2}）。
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/dash_overview.jpg}
+\caption{总览指标}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/dash_content.jpg}
+\caption{内容表现}\end{subfigure}
+\caption{Superset 看板：总览与内容表现}\label{fig:dash1}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.33\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/dash_topic.jpg}
+\caption{主题分析}\end{subfigure}\hfill
+\begin{subfigure}{0.33\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/dash_danmaku.jpg}
+\caption{弹幕分析}\end{subfigure}\hfill
+\begin{subfigure}{0.33\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/screens/dash_mining.jpg}
+\caption{数据挖掘}\end{subfigure}
+\caption{Superset 看板：主题、弹幕与挖掘}\label{fig:dash2}
+\end{figure}
+
+%================= 7 结论 =================
+\section{结论与分析}
+综合上述分析，可得以下结论：
+
+\begin{enumerate}
+  \item \textbf{头部效应极强、长尾庞大。} 播放量均值（34.2 万）远高于中位数（1.37 万），最大值超
+  2{,}176 万。少数爆款视频占据绝大多数流量，普通或小众内容关注度低，反映 B 站 AI 受众对“优质
+  内容”的标准趋同。
+  \item \textbf{播放量由互动质量主导，而非粉丝基数。} 回归显示点赞、收藏对播放量贡献最大
+  （$R^2\approx0.95$）；分类显示\textbf{收藏率、每万播放互动、评论率}是识别高播放视频的最强信号。
+  这意味着即便不是头部大 UP，凭借高质量、强互动的内容仍有机会突围——AI 知识赛道对普通创作者
+  依然友好。
+  \item \textbf{存在“高曝光低口碑”与“低曝光高口碑”的结构性错配。} 潜力评分与异常识别捕捉到一批
+  “互动质量排名远高于曝光排名”的成长型视频，以及“高播放低互动/高弹幕负向情感”的争议性视频，
+  对推荐与内容治理有参考价值。
+  \item \textbf{算法选择必须匹配数据特性。} 在长尾偏态、强共线的数据上，正则化与对数变换有效，
+  随机森林显著优于线性模型；朴素贝叶斯因条件独立假设被破坏而失效。这从实证角度印证了课程关于
+  多重共线性、正则化、生成式 vs 判别式模型适用条件的论述。
+\end{enumerate}
+
+以 AI 主题为切口，本研究方法可推广到 B 站其它兴趣圈层（游戏、知识、影视等），为观察网络内容
+生态、辅助创作者选题与平台决策提供了一套可复用的“采集—湖仓—建模—可视化”流程。
+
+%================= 8 不足 =================
+\section{不足与展望}
+\begin{itemize}
+  \item 数据为\textbf{单时点快照}，无法刻画播放量随时间的增长曲线；后续可定时采集做时间序列与
+  因果（课程 Pearl 三层）分析。
+  \item 高播放视频识别仍依赖\textbf{互动衍生特征}，若引入封面图像、标题语义嵌入、UP 主历史等
+  内容侧特征，可向“发布即预测”靠近。
+  \item 情感分析为通用模型，未对 AI 领域弹幕（含大量英文术语、反讽）专门微调，可作为改进方向。
+\end{itemize}
+
+%================= 附录 =================
+\appendix
+\section{关键代码与复现说明}
+\begin{itemize}
+  \item 爬虫框架：\verb|bilibili-scrapper/|（search/detail/danmaku 三阶段，断点续爬）。
+  \item 湖仓 ETL 与 ML：\verb|jobs/spark/01_bronze...05_ml_mining.py|。
+  \item 弹幕情感：\verb|jobs/spark/03_danmaku_sentiment.py|（RoBERTa）。
+  \item \textbf{本报告监督学习实验}：\verb|数据科学导论报告/report/run_experiments.py|，
+  依赖 scikit-learn，运行后在 \verb|figures/| 生成全部图表、在同目录生成
+  \verb|metrics.json| 与各指标 CSV，结果可一键复现。
+\end{itemize}
+
+\begin{lstlisting}[language=Python,caption={监督学习实验核心流程（节选）},label={lst:ml}]
+# 回归：用互动指标预测 log 播放量，对比四种模型 + 5 折交叉验证
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=42)
+for name, model in {"线性":LinearRegression(), "岭":Ridge(1.0),
+                    "Lasso":Lasso(0.01), "随机森林":RandomForestRegressor(...)}.items():
+    model.fit(Xtr, ytr); yp = model.predict(Xte)
+    r2, rmse = r2_score(yte, yp), mean_squared_error(yte, yp)**0.5
+    cv = cross_val_score(model, X, y, cv=KFold(5, shuffle=True, random_state=42), scoring="r2")
+
+# 分类：识别高播放视频（前 25%），对比五种模型，输出 acc/precision/recall/F1/AUC
+y = (df["view_count"] >= df["view_count"].quantile(0.75)).astype(int)
+\end{lstlisting}
+
+\section*{数据来源说明}
+\addcontentsline{toc}{section}{数据来源说明}
+全部数据来自哔哩哔哩公开搜索页与公开 API（\url{https://www.bilibili.com/}、
+\verb|api.bilibili.com/x/web-interface/view|、\verb|api.bilibili.com/x/v1/dm/list.so|），
+采集时间为 2026 年 6 月初，仅用于课程学习研究，用户标识均以哈希形式保留。
+
+\end{document}

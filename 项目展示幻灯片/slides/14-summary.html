@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P14 · 总结</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 24px; }
+  h1.page-title { margin-top: 12px; font-size: 56px; }
+
+  .table-wrap { margin-top: 38px; background: var(--card); border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-family: var(--mono); font-size: 15px; letter-spacing: 0.16em; color: var(--muted);
+    text-align: left; padding: 18px 34px; border-bottom: 2px solid var(--ink); font-weight: 600;
+  }
+  td { padding: 19px 34px; border-bottom: 1px solid var(--line); font-size: 20.5px; line-height: 1.55; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.req { width: 220px; font-family: var(--serif); font-weight: 900; font-size: 23px; }
+  td.req .ok { color: var(--pink-deep); margin-right: 10px; }
+  td.how { color: var(--muted); }
+  td.how b { color: var(--ink); }
+  td.how code { font-family: var(--mono); font-size: 16.5px; color: var(--blue); }
+
+  .closing {
+    margin-top: 32px; display: flex; gap: 24px;
+  }
+  .close-card {
+    flex: 1; border: 1px solid var(--line); background: var(--card); padding: 22px 30px;
+    font-size: 19px; line-height: 1.7;
+  }
+  .close-card .k { font-family: var(--mono); font-size: 14px; letter-spacing: 0.18em; color: var(--pink-deep); font-weight: 600; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div class="kicker">SUMMARY</div>
+    <h1 class="page-title">与课程要求的<span class="hl">逐项对应</span></h1>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <tr><th>课程要求</th><th>本项目的实现</th></tr>
+      <tr>
+        <td class="req"><span class="ok">✓</span>数据爬取</td>
+        <td class="how">Playwright 搜索页爬取 + 视频详情 API + 弹幕 XML API；正式数据 <b>42,135 条搜索命中、9,842 个去重视频</b></td>
+      </tr>
+      <tr>
+        <td class="req"><span class="ok">✓</span>数据预处理</td>
+        <td class="how">去重、缺失处理、类型转换、时间解析、分 P 拆分、互动率与 <code>log1p</code> 特征派生</td>
+      </tr>
+      <tr>
+        <td class="req"><span class="ok">✓</span>数据存储</td>
+        <td class="how">Bronze / Silver / Gold 三层 <b>Iceberg 湖仓</b>，Trino 查询，并提供只读连接示例代码</td>
+      </tr>
+      <tr>
+        <td class="req"><span class="ok">✓</span>数据分析</td>
+        <td class="how">弹幕情感分析（RoBERTa）、热门 / 潜力评分、异常识别、KMeans 聚类、UP 主影响力、主题分析</td>
+      </tr>
+      <tr>
+        <td class="req"><span class="ok">✓</span>结果可视化</td>
+        <td class="how">Superset 连接 Trino 的 <b>7 个主题 dashboard</b> + notebook 内 Python 静态图复现</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="closing">
+    <div class="close-card">
+      <div class="k">REPRODUCIBLE · 可复现</div>
+      答辩现场可运行约 50 个视频的小规模爬虫，证明流程端到端跑得通
+    </div>
+    <div class="close-card">
+      <div class="k">AT SCALE · 有规模</div>
+      正式 CSV 与湖仓截图证明完整规模已经落地，不止是玩具示例
+    </div>
+    <div class="close-card">
+      <div class="k">ENGINEERED · 工程化</div>
+      湖仓分层 + OLAP 查询 + 可交互 dashboard，保留数据仓库课程项目的工程完整性
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">总结 · SUMMARY</div><div>五项课程要求全部覆盖</div></div>
+</body>
+</html>

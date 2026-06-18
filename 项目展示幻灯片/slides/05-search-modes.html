@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P05 · 五种搜索模式</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 24px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 14px; font-size: 60px; }
+
+  .main { margin-top: 40px; display: flex; gap: 52px; }
+
+  /* 左：模式表 */
+  .modes { flex: 1.05; background: var(--card); border: 1px solid var(--line); align-self: flex-start; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-family: var(--mono); font-size: 16px; letter-spacing: 0.14em; color: var(--muted);
+    text-align: left; padding: 20px 30px; border-bottom: 2px solid var(--ink); font-weight: 600;
+  }
+  td { padding: 23px 30px; border-bottom: 1px solid var(--line); font-size: 24px; }
+  tr:last-child td { border-bottom: none; }
+  td.m { font-family: var(--mono); font-size: 21px; }
+  td.o { font-family: var(--mono); font-size: 21px; color: var(--blue); }
+  td.o .empty { color: var(--faint); font-style: italic; }
+  .why { padding: 24px 30px; border-top: 1px solid var(--line); font-size: 20px; color: var(--muted); line-height: 1.7; background: var(--paper); }
+  .why b { color: var(--pink-deep); }
+
+  /* 右：URL 解剖 */
+  .anatomy { flex: 1; display: flex; flex-direction: column; gap: 28px; }
+  .url-box { background: #20242B; padding: 32px 36px; }
+  .url-box .lab { font-family: var(--mono); font-size: 15px; letter-spacing: 0.2em; color: #8A93A3; margin-bottom: 18px; }
+  .url { font-family: var(--mono); font-size: 23px; line-height: 1.9; color: #D8DCE3; word-break: break-all; }
+  .url .base { color: #8A93A3; }
+  .url .kw { color: #6FCBEE; }
+  .url .order { color: #FB7299; font-weight: 600; }
+  .url .pg { color: #F5C04E; font-weight: 600; }
+
+  .legend { display: flex; flex-direction: column; gap: 16px; }
+  .leg { display: flex; align-items: baseline; gap: 18px; font-size: 21px; line-height: 1.6; }
+  .leg .k { flex: none; width: 150px; font-family: var(--mono); font-size: 19px; font-weight: 600; }
+  .leg .k.order { color: var(--pink-deep); }
+  .leg .k.page { color: #B8860B; }
+  .leg .k.kw { color: var(--blue); }
+  .leg .v { color: var(--muted); }
+  .leg .v code { font-family: var(--mono); font-size: 18px; color: var(--ink); background: var(--card); border: 1px solid var(--line); padding: 1px 9px; }
+
+  /* 翻页偏移示意 */
+  .pager {
+    border: 1px solid var(--line); background: var(--card); padding: 22px 28px;
+  }
+  .pager .lab { font-family: var(--mono); font-size: 14px; letter-spacing: 0.2em; color: var(--faint); margin-bottom: 16px; }
+  .pager .row { display: flex; align-items: center; gap: 14px; }
+  .pg-cell {
+    flex: 1; text-align: center; border: 1px solid var(--line); background: var(--paper); padding: 14px 6px;
+  }
+  .pg-cell .p { font-family: var(--mono); font-size: 17px; color: var(--muted); }
+  .pg-cell .o { font-family: var(--mono); font-size: 22px; font-weight: 600; color: #B8860B; margin-top: 6px; }
+  .pager .arr { color: var(--pink); font-size: 22px; font-weight: 700; }
+  .pager .formula { font-family: var(--mono); font-size: 18px; color: var(--ink); margin-top: 16px; text-align: center; }
+  .pager .formula b { color: #B8860B; }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">01 · DATA CRAWLING</div>
+      <h1 class="page-title">五种搜索模式与 <span class="hl">URL 参数</span>规律</h1>
+    </div>
+    <div class="page-sub" style="max-width:460px; text-align:right;">
+      同一关键词从五个视角采样<br>降低单一排序带来的偏差
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="modes">
+      <table>
+        <tr><th>模式</th><th>ORDER 参数</th><th>含义</th></tr>
+        <tr><td class="m">comprehensive</td><td class="o"><span class="empty">（空）</span></td><td>综合排序</td></tr>
+        <tr><td class="m">most_views</td><td class="o">click</td><td>最多播放</td></tr>
+        <tr><td class="m">latest</td><td class="o">pubdate</td><td>最新发布</td></tr>
+        <tr><td class="m">most_danmaku</td><td class="o">dm</td><td>最多弹幕</td></tr>
+        <tr><td class="m">most_favorites</td><td class="o">stow</td><td>最多收藏</td></tr>
+      </table>
+      <div class="why">为什么要五种？热门视角看<b>头部</b>，最新视角看<b>增量</b>，弹幕 / 收藏视角看<b>互动质量</b>——同一个视频在多个榜单同时命中，这本身就是有用的信号。</div>
+    </div>
+
+    <div class="anatomy">
+      <div class="url-box">
+        <div class="lab">EXAMPLE · 第 2 页 · 最多播放</div>
+        <div class="url">
+          <span class="base">https://search.bilibili.com/all?</span><br>
+          <span class="kw">keyword=AI+Agent</span><span class="base">&amp;</span><span class="order">order=click</span><span class="base">&amp;</span><span class="pg">page=2</span><span class="base">&amp;</span><span class="pg">o=30</span>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="leg"><div class="k kw">keyword</div><div class="v">搜索关键词，覆盖 AI Agent / 智能体 / 大模型 / LLM 等</div></div>
+        <div class="leg"><div class="k order">order</div><div class="v">排序模式开关，空字符串即综合排序</div></div>
+        <div class="leg"><div class="k page">page / o</div><div class="v">第 1 页不显式携带；第 2 页起携带页码与偏移量 <code>o</code></div></div>
+      </div>
+      <div class="pager">
+        <div class="lab">PAGINATION · 偏移量随页码的变化</div>
+        <div class="row">
+          <div class="pg-cell"><div class="p">page=1</div><div class="o">o 缺省</div></div>
+          <span class="arr">→</span>
+          <div class="pg-cell"><div class="p">page=2</div><div class="o">o=30</div></div>
+          <span class="arr">→</span>
+          <div class="pg-cell"><div class="p">page=3</div><div class="o">o=60</div></div>
+          <span class="arr">→</span>
+          <div class="pg-cell"><div class="p">page=4</div><div class="o">o=90</div></div>
+        </div>
+        <div class="formula">o = ( page − 1 ) × 30　——　<b>每页 30 条</b>的结果偏移量</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">数据爬取 · CRAWLING</div><div>5 modes × N keywords × pages</div></div>
+</body>
+</html>

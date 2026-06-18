@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P08 · Gold 星座模型</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 26px; }
+  h1.page-title { margin-top: 14px; font-size: 56px; }
+
+  .main { margin-top: 38px; display: flex; gap: 52px; align-items: flex-start; }
+
+  .er { flex: 1.35; }
+  .er img { height: 700px; object-fit: contain; background: #1B1F26; }
+
+  .side { flex: 1; display: flex; flex-direction: column; gap: 30px; }
+  .group .gt {
+    font-family: var(--mono); font-size: 16px; letter-spacing: 0.22em; color: var(--muted);
+    padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px;
+  }
+  .trow { display: flex; align-items: baseline; gap: 16px; padding: 8px 0; }
+  .trow .tn { font-family: var(--mono); font-size: 19px; font-weight: 600; width: 300px; flex: none; }
+  .trow .tn.dim { color: var(--blue); }
+  .trow .tn.fact { color: var(--pink-deep); }
+  .trow .td { font-size: 17px; color: var(--muted); }
+
+  .point {
+    background: var(--card); border: 1px solid var(--line); padding: 22px 26px;
+    font-size: 19px; line-height: 1.7;
+  }
+  .point b { color: var(--pink-deep); }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div class="kicker">03 · DATA STORAGE</div>
+    <h1 class="page-title">Gold 层<span class="hl">星座模型</span>：多事实共享维度</h1>
+  </div>
+
+  <div class="main">
+    <div class="er">
+      <div class="shot"><img src="../../实验截图/13-gold模型ER.png" alt="Gold 层 ER 模型图"></div>
+      <div class="shot-cap">FIG · Gold 层 ER 关系图（DataGrip 自动生成）</div>
+    </div>
+
+    <div class="side">
+      <div class="group">
+        <div class="gt">DIMENSIONS · 维度表</div>
+        <div class="trow"><div class="tn dim">dim_video</div><div class="td">视频维度：标识、标题、UP 主、发布时间</div></div>
+        <div class="trow"><div class="tn dim">dim_up</div><div class="td">UP 主维度</div></div>
+        <div class="trow"><div class="tn dim">dim_topic</div><div class="td">话题维度：关键词与组合方式</div></div>
+        <div class="trow"><div class="tn dim">dim_time</div><div class="td">时间维度：年 / 月 / 日 / 时 / 星期</div></div>
+      </div>
+      <div class="group">
+        <div class="gt">FACTS · 事实表</div>
+        <div class="trow"><div class="tn fact">fact_video_snapshot</div><div class="td">视频指标快照：播放、互动、各类比率</div></div>
+        <div class="trow"><div class="tn fact">fact_topic_video</div><div class="td">话题-视频命中：排序、页码、名次</div></div>
+        <div class="trow"><div class="tn fact">fact_danmaku_event</div><div class="td">弹幕事件：进度、样式、文本、情感</div></div>
+      </div>
+      <div class="point">
+        三张事实表<b>共享同一套维度</b>，构成星座模型——同一个视频维度，既能切播放快照、也能切搜索命中、还能切弹幕情感，<b>多主题分析不需要重复建表</b>。
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">数据存储 · GOLD SCHEMA</div><div>4 dims × 3 facts + marts</div></div>
+</body>
+</html>

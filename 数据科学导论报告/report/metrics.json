@@ -1,0 +1,101 @@
+{
+  "n_videos": 9789,
+  "view_median": 13669.0,
+  "view_mean": 341514.0092961487,
+  "view_max": 21764777.0,
+  "view_p99": 4700689.680000021,
+  "corr_like_coin": 0.9324934055943779,
+  "corr_view_like": 0.9651675693457733,
+  "vif_max": 14.0,
+  "regression": [
+    {
+      "model": "线性回归",
+      "R2_test": 0.9298,
+      "RMSE_test": 0.868,
+      "MAE_test": 0.6397,
+      "R2_cv_mean": 0.9306,
+      "R2_cv_std": 0.0013
+    },
+    {
+      "model": "岭回归(L2)",
+      "R2_test": 0.9298,
+      "RMSE_test": 0.868,
+      "MAE_test": 0.6397,
+      "R2_cv_mean": 0.9306,
+      "R2_cv_std": 0.0013
+    },
+    {
+      "model": "Lasso(L1)",
+      "R2_test": 0.9299,
+      "RMSE_test": 0.8674,
+      "MAE_test": 0.6401,
+      "R2_cv_mean": 0.9298,
+      "R2_cv_std": 0.0016
+    },
+    {
+      "model": "随机森林",
+      "R2_test": 0.9489,
+      "RMSE_test": 0.7403,
+      "MAE_test": 0.5367,
+      "R2_cv_mean": 0.9493,
+      "R2_cv_std": 0.0014
+    }
+  ],
+  "popular_threshold": 175369.0,
+  "popular_ratio": 0.25007661661048114,
+  "classification": [
+    {
+      "model": "逻辑回归",
+      "accuracy": 0.7838,
+      "precision": 0.6911,
+      "recall": 0.2439,
+      "f1": 0.3605,
+      "auc": 0.7868,
+      "f1_cv_mean": 0.3538,
+      "f1_cv_std": 0.0307
+    },
+    {
+      "model": "KNN(k=15)",
+      "accuracy": 0.7913,
+      "precision": 0.6139,
+      "recall": 0.4441,
+      "f1": 0.5154,
+      "auc": 0.7968,
+      "f1_cv_mean": 0.5316,
+      "f1_cv_std": 0.0283
+    },
+    {
+      "model": "决策树",
+      "accuracy": 0.8509,
+      "precision": 0.7569,
+      "recall": 0.594,
+      "f1": 0.6656,
+      "auc": 0.8986,
+      "f1_cv_mean": 0.6924,
+      "f1_cv_std": 0.0239
+    },
+    {
+      "model": "高斯朴素贝叶斯",
+      "accuracy": 0.3609,
+      "precision": 0.276,
+      "recall": 0.9591,
+      "f1": 0.4286,
+      "auc": 0.7,
+      "f1_cv_mean": 0.426,
+      "f1_cv_std": 0.0039
+    },
+    {
+      "model": "随机森林",
+      "accuracy": 0.8853,
+      "precision": 0.8049,
+      "recall": 0.7139,
+      "f1": 0.7567,
+      "auc": 0.9398,
+      "f1_cv_mean": 0.7692,
+      "f1_cv_std": 0.0218
+    }
+  ],
+  "best_classifier": "随机森林",
+  "kmeans_k": 4,
+  "kmeans_silhouette": 0.3865
+}

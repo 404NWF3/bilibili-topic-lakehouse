@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P01 · 封面</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 0; }
+
+  /* 顶部细条：课程信息 */
+  .top-strip {
+    position: absolute; top: 0; left: 0; right: 0; height: 88px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 96px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 17px; letter-spacing: 0.2em; color: var(--muted);
+  }
+  .top-strip .left { display: flex; align-items: center; gap: 16px; }
+  .top-strip img { height: 28px; }
+
+  .stage {
+    position: absolute; top: 88px; bottom: 150px; left: 96px; right: 96px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .kicker-line {
+    font-family: var(--mono); font-size: 20px; letter-spacing: 0.34em; color: var(--muted);
+    display: flex; align-items: center; gap: 18px; margin-bottom: 44px;
+  }
+  .kicker-line::before { content: ""; width: 56px; height: 6px; background: var(--pink); }
+
+  h1 {
+    font-family: var(--serif); font-weight: 900;
+    font-size: 148px; line-height: 1.14; letter-spacing: 0.01em;
+  }
+  h1 .pink { color: var(--pink-deep); }
+  .en-sub {
+    font-family: var(--mono); font-size: 26px; letter-spacing: 0.18em;
+    color: var(--blue); margin-top: 30px;
+  }
+  .desc {
+    margin-top: 34px; font-size: 27px; color: var(--muted); line-height: 1.8; max-width: 1280px;
+  }
+  .desc b { color: var(--ink); font-weight: 700; }
+
+  /* 右侧装饰：弹幕流（取自真实弹幕语境的示意，垂直排布） */
+  .danmaku-rail {
+    position: absolute; right: 96px; top: 200px; width: 360px;
+    display: flex; flex-direction: column; gap: 22px; align-items: flex-end;
+  }
+  .dm {
+    font-size: 21px; color: var(--faint);
+    border: 1px solid var(--line); background: var(--card);
+    padding: 10px 22px; border-radius: 999px;
+    font-family: var(--sans);
+  }
+  .dm.pk { color: var(--pink-deep); border-color: #F6C6D4; }
+  .dm.bl { color: var(--blue); border-color: #BEE6F4; }
+
+  /* 底部数据条 */
+  .stat-strip {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 150px;
+    border-top: 1px solid var(--line);
+    display: flex; align-items: center;
+    padding: 0 96px; gap: 90px;
+  }
+  .stat .num {
+    font-family: var(--serif); font-weight: 900; font-size: 52px; line-height: 1;
+  }
+  .stat .num.pk { color: var(--pink-deep); }
+  .stat .lab {
+    font-family: var(--mono); font-size: 15px; letter-spacing: 0.16em; color: var(--muted); margin-top: 10px;
+  }
+  .stat-strip .author {
+    margin-left: auto; text-align: right;
+    font-size: 21px; color: var(--muted); line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+  <div class="top-strip">
+    <div class="left">
+      <img src="../assets/logos/bilibili-pink.svg" alt="bilibili">
+      <span>BILIBILI TOPIC LAKEHOUSE</span>
+    </div>
+    <span>数据科学导论 · 课程设计汇报</span>
+  </div>
+
+  <div class="stage">
+    <div class="kicker-line">FINAL PROJECT · 2026 SPRING</div>
+    <h1>B 站 AI 话题<br><span class="pink">数据湖仓</span>实践</h1>
+    <div class="en-sub">BILIBILI TOPIC LAKEHOUSE</div>
+    <div class="desc">
+      围绕 <b>AI Agent / 智能体 / 大模型</b> 等关键词，完成
+      <b>数据爬取 → 预处理 → 湖仓存储 → 挖掘建模 → 可视化</b> 的完整数据科学流程
+    </div>
+  </div>
+
+  <div class="danmaku-rail">
+    <div class="dm pk">AI Agent 是什么？</div>
+    <div class="dm">前排围观大模型</div>
+    <div class="dm bl">弹幕数据进湖仓啦</div>
+    <div class="dm">9842 个视频已去重</div>
+  </div>
+
+  <div class="stat-strip">
+    <div class="stat"><div class="num pk">42,135</div><div class="lab">搜索命中 HITS</div></div>
+    <div class="stat"><div class="num">9,842</div><div class="lab">去重视频 VIDEOS</div></div>
+    <div class="stat"><div class="num">3.27M</div><div class="lab">弹幕事件 DANMAKU</div></div>
+    <div class="stat"><div class="num">62</div><div class="lab">话题主题 TOPICS</div></div>
+    <div class="author">汇报人：404NWF3<br>2026 年 6 月</div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P13 · Superset 可视化</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 22px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 12px; font-size: 52px; }
+
+  /* 查询链路 mini-flow */
+  .chain {
+    display: flex; align-items: center; gap: 14px;
+    font-family: var(--mono); font-size: 17px; color: var(--muted);
+  }
+  .chain .node {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--line); background: var(--card); padding: 9px 18px;
+  }
+  .chain img { width: 22px; height: 22px; }
+  .chain .arr { color: var(--pink); font-weight: 700; font-size: 20px; }
+
+  .grid {
+    margin-top: 30px;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 24px;
+    height: 620px;
+  }
+  .item { display: flex; flex-direction: column; min-height: 0; }
+  .item .shot { flex: 1; overflow: hidden; min-height: 0; }
+  .item .shot img { height: 100%; }
+  .cap-row { display: flex; align-items: baseline; gap: 14px; margin-top: 9px; }
+  .cap-no { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--pink-deep); letter-spacing: 0.1em; }
+  .shot-cap { margin-top: 0; font-size: 14.5px; }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">05 · VISUALIZATION</div>
+      <h1 class="page-title">可视化：dashboard 直接面向<span class="hl">分析层</span></h1>
+    </div>
+    <div class="chain">
+      <div class="node"><img src="../assets/logos/superset.svg" alt="Superset">Superset</div>
+      <span class="arr">→</span>
+      <div class="node"><img src="../assets/logos/trino.svg" alt="Trino">Trino</div>
+      <span class="arr">→</span>
+      <div class="node">Iceberg · Gold</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="item">
+      <div class="shot"><img src="../../实验截图/20-dashboard-内容表现.jpg" alt="内容表现 dashboard"></div>
+      <div class="cap-row"><span class="cap-no">CONTENT</span><span class="shot-cap">内容表现：热门 / 潜力视频、播放量与互动率关系</span></div>
+    </div>
+    <div class="item">
+      <div class="shot"><img src="../../实验截图/22-dashboard-主题分析.jpg" alt="主题分析 dashboard"></div>
+      <div class="cap-row"><span class="cap-no">TOPIC</span><span class="shot-cap">主题与 UP 主：主题画像、主题重叠、影响力榜</span></div>
+    </div>
+    <div class="item">
+      <div class="shot"><img src="../../实验截图/24-dashboard-弹幕分析jpg.jpg" alt="弹幕分析 dashboard"></div>
+      <div class="cap-row"><span class="cap-no">DANMAKU</span><span class="shot-cap">弹幕分析：弹幕活跃度与视频内分布</span></div>
+    </div>
+    <div class="item">
+      <div class="shot"><img src="../../实验截图/25-dashboard-情感分析.jpg" alt="情感分析 dashboard"></div>
+      <div class="cap-row"><span class="cap-no">SENTIMENT</span><span class="shot-cap">情感分析：正负向比例与情感随时间变化</span></div>
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">结果可视化 · SUPERSET</div><div>7 个主题 dashboard · 可交互可筛选</div></div>
+</body>
+</html>

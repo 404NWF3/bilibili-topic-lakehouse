@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P10 · 弹幕情感分析</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 24px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 12px; font-size: 56px; }
+
+  .main { margin-top: 40px; display: flex; gap: 52px; }
+
+  /* 左：纵向流程 */
+  .left { flex: 1; }
+  .fl { display: flex; flex-direction: column; }
+  .fnode {
+    background: var(--card); border: 1px solid var(--line); padding: 20px 30px;
+    display: flex; align-items: center; gap: 26px;
+  }
+  .fnode .ic {
+    flex: none; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 600; font-size: 14px;
+    background: #FFF3F6; color: var(--pink-deep); border: 1px solid #F6C6D4;
+  }
+  .fnode .t { font-size: 23px; font-weight: 700; }
+  .fnode .d { font-size: 17.5px; color: var(--muted); line-height: 1.55; margin-top: 4px; }
+  .fnode .d code { font-family: var(--mono); font-size: 15px; color: var(--blue); }
+  .vc { height: 34px; display: flex; padding-left: 56px; align-items: center; }
+  .vc .bar { width: 3px; height: 100%; background: var(--line); position: relative; }
+  .vc .bar::after {
+    content: ""; position: absolute; bottom: -1px; left: -6px;
+    border: 7px solid transparent; border-top: 9px solid var(--pink); border-bottom: none;
+  }
+
+  .demo-note {
+    margin-top: 28px; background: #F0F7FB; border: 1px solid #BEE6F4;
+    padding: 18px 24px; font-size: 18px; line-height: 1.65; color: var(--ink);
+  }
+  .demo-note b { color: var(--blue); }
+
+  /* 右：截图 */
+  .right { flex: 1.1; display: flex; flex-direction: column; }
+  .right .shot { flex: 1; overflow: hidden; }
+  .right .shot img { height: 100%; }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">04 · MINING &amp; ML</div>
+      <h1 class="page-title">情感分析：让 <span class="hl">327 万条弹幕</span>开口说话</h1>
+    </div>
+    <div class="page-sub" style="max-width:430px; text-align:right;">
+      中文 RoBERTa 情感模型批量推理<br>结果回写湖仓事实表
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="fl">
+        <div class="fnode">
+          <div class="ic">TXT</div>
+          <div><div class="t">去重后的弹幕文本</div><div class="d">来自 Silver 层弹幕事件表，按 <code>dmid</code> 去重</div></div>
+        </div>
+        <div class="vc"><div class="bar"></div></div>
+        <div class="fnode">
+          <div class="ic">MODEL</div>
+          <div><div class="t">Erlangshen-Roberta-110M-Sentiment</div><div class="d">IDEA-CCNL 中文情感分类模型，Spark 作业批量推理</div></div>
+        </div>
+        <div class="vc"><div class="bar"></div></div>
+        <div class="fnode">
+          <div class="ic">LABEL</div>
+          <div><div class="t">positive / neutral / negative + 情感分数</div><div class="d">每条弹幕获得标签与置信分</div></div>
+        </div>
+        <div class="vc"><div class="bar"></div></div>
+        <div class="fnode">
+          <div class="ic">JOIN</div>
+          <div><div class="t">回连事实表与画像表</div><div class="d">得到每个视频、主题、时间段的正向 / 负向弹幕比例</div></div>
+        </div>
+      </div>
+      <div class="demo-note">
+        <b>课堂演示版</b>：notebook 内用正负情感小词典跑通同一流程（评分 → 打标签 → 统计占比），现场可运行；正式结果以 RoBERTa 模型为准。
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="shot"><img src="../../实验截图/09-弹幕情感得分-silver.png" alt="弹幕情感得分 Silver 表"></div>
+      <div class="shot-cap">FIG · Silver 层弹幕情感得分表：每条弹幕带 sentiment_label 与 sentiment_score</div>
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">挖掘建模 · SENTIMENT</div><div>RoBERTa × Spark 批量推理</div></div>
+</body>
+</html>

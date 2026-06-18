@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P11 · 数据挖掘任务</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 24px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 12px; font-size: 54px; }
+
+  .grid {
+    margin-top: 34px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px;
+    height: 480px;
+  }
+  .cell {
+    background: var(--card); border: 1px solid var(--line); padding: 24px 28px;
+  }
+  .cell .key { font-family: var(--mono); font-size: 14.5px; letter-spacing: 0.14em; color: var(--pink-deep); font-weight: 600; }
+  .cell .t { font-family: var(--serif); font-weight: 900; font-size: 27px; margin-top: 9px; }
+  .cell .d { font-size: 17.5px; color: var(--muted); line-height: 1.6; margin-top: 10px; }
+  .cell .d code { font-family: var(--mono); font-size: 15px; color: var(--blue); }
+  .cell .d b { color: var(--ink); }
+
+  /* 底部产出行数 */
+  .outputs {
+    margin-top: 30px; display: flex; align-items: center;
+    border: 1px solid var(--line); background: var(--card); padding: 22px 40px; gap: 70px;
+  }
+  .outputs .lab {
+    font-family: var(--mono); font-size: 15px; letter-spacing: 0.2em; color: var(--muted);
+    border-right: 1px solid var(--line); padding-right: 50px; line-height: 1.6;
+  }
+  .ostat .n { font-family: var(--serif); font-weight: 900; font-size: 40px; }
+  .ostat .n.pk { color: var(--pink-deep); }
+  .ostat .l { font-family: var(--mono); font-size: 14px; color: var(--muted); margin-top: 6px; letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">04 · MINING &amp; ML</div>
+      <h1 class="page-title">数据挖掘：把数据变成<span class="hl">可解释的结论</span></h1>
+    </div>
+    <div class="page-sub" style="max-width:500px; text-align:right;">
+      统一特征矩阵 <code style="font-family:var(--mono);font-size:19px;">ml_video_feature_matrix</code><br>之上的六类任务
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="cell">
+      <div class="key">SCORE · 热门</div>
+      <div class="t">热门视频评分</div>
+      <div class="d">播放、互动、弹幕、情感、搜索排名的<b>百分位加权</b>，得到 <code>hot_score</code>——哪些视频真的热</div>
+    </div>
+    <div class="cell">
+      <div class="key">SCORE · 潜力</div>
+      <div class="t">潜力视频评分</div>
+      <div class="d">寻找"<b>曝光不高、互动质量强</b>"的视频，<code>potential_score</code> 由曝光差距与互动质量加权</div>
+    </div>
+    <div class="cell">
+      <div class="key">DETECT</div>
+      <div class="t">异常识别</div>
+      <div class="d">规则识别<b>爆款</b>、低播放高互动、高播放低互动、弹幕负向异常等非典型视频</div>
+    </div>
+    <div class="cell">
+      <div class="key">CLUSTER</div>
+      <div class="t">KMeans 聚类</div>
+      <div class="d">标准化数值特征后对视频与 UP 主聚类，得到<b>内容类型</b>与 <b>UP 主类型</b>（k=4）</div>
+    </div>
+    <div class="cell">
+      <div class="key">RANK</div>
+      <div class="t">UP 主影响力</div>
+      <div class="d">按视频数量、播放、互动、<b>爆款占比</b>与情感表现综合打分排序</div>
+    </div>
+    <div class="cell">
+      <div class="key">TOPIC</div>
+      <div class="t">主题分析</div>
+      <div class="d">主题热度、<b>主题重叠</b>、搜索排序对互动的影响——哪些主题相似或互相竞争</div>
+    </div>
+  </div>
+
+  <div class="outputs">
+    <div class="lab">GOLD 层产出<br>OUTPUT ROWS</div>
+    <div class="ostat"><div class="n">9,842</div><div class="l">feature_matrix / hot_score / cluster</div></div>
+    <div class="ostat"><div class="n pk">3,083</div><div class="l">ml_video_anomaly</div></div>
+    <div class="ostat"><div class="n">5,310</div><div class="l">dm_up_influence_score</div></div>
+    <div class="ostat"><div class="n">62</div><div class="l">dm_topic_profile</div></div>
+    <div class="ostat"><div class="n">5</div><div class="l">dm_search_order_effect</div></div>
+  </div>
+
+  <div class="page-footer"><div class="sec">挖掘建模 · MINING</div><div>评分 · 异常 · 聚类 · 影响力 · 主题</div></div>
+</body>
+</html>

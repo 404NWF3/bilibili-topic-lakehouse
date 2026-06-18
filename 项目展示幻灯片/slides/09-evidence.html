@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P09 · 湖仓运行证据</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 24px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 12px; font-size: 54px; }
+
+  .grid {
+    margin-top: 34px;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 26px;
+    height: 660px;
+  }
+  .item { display: flex; flex-direction: column; min-height: 0; }
+  .item .shot { flex: 1; overflow: hidden; min-height: 0; }
+  .item .shot img { height: 100%; }
+  .cap-row { display: flex; align-items: baseline; gap: 14px; margin-top: 10px; }
+  .cap-no { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--pink-deep); letter-spacing: 0.1em; }
+  .shot-cap { margin-top: 0; }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">03 · DATA STORAGE</div>
+      <h1 class="page-title">运行证据：数据<span class="hl">真实落仓</span>、即席可查</h1>
+    </div>
+    <div class="page-sub" style="max-width:430px; text-align:right;">
+      每一层都有运行记录与查询结果<br>全程可复现
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="item">
+      <div class="shot"><img src="../../实验截图/02-bronze表raw.png" alt="Bronze 原始表"></div>
+      <div class="cap-row"><span class="cap-no">BRONZE</span><span class="shot-cap">原始 CSV 落入 Iceberg raw 表</span></div>
+    </div>
+    <div class="item">
+      <div class="shot"><img src="../../实验截图/04-silver表.png" alt="Silver 表"></div>
+      <div class="cap-row"><span class="cap-no">SILVER</span><span class="shot-cap">清洗标准化后的 Silver 表</span></div>
+    </div>
+    <div class="item">
+      <div class="shot"><img src="../../实验截图/11-gold-tables.png" alt="Gold 表清单"></div>
+      <div class="cap-row"><span class="cap-no">GOLD</span><span class="shot-cap">Gold 层维度 / 事实 / 集市表清单</span></div>
+    </div>
+    <div class="item">
+      <div class="shot"><img src="../../实验截图/12-gold-query.png" alt="Gold 查询"></div>
+      <div class="cap-row"><span class="cap-no">QUERY</span><span class="shot-cap">Trino 即席 SQL 查询 Gold 表结果</span></div>
+    </div>
+  </div>
+
+  <div class="page-footer"><div class="sec">数据存储 · EVIDENCE</div><div>Bronze / Silver / Gold 全部可查询</div></div>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P06 · 数据预处理</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<style>
+  body { padding: 76px 80px 64px; }
+  .head { margin-top: 24px; display: flex; align-items: flex-end; justify-content: space-between; }
+  h1.page-title { margin-top: 14px; font-size: 60px; }
+
+  .grid {
+    margin-top: 36px;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr;
+    gap: 24px; height: 560px;
+  }
+  .cell {
+    background: var(--card); border: 1px solid var(--line); padding: 28px 32px;
+    display: flex; flex-direction: column;
+  }
+  .cell .key {
+    font-family: var(--mono); font-size: 16px; letter-spacing: 0.16em;
+    color: var(--pink-deep); font-weight: 600;
+  }
+  .cell .t { font-family: var(--serif); font-weight: 900; font-size: 34px; margin-top: 10px; }
+  .cell .d { font-size: 20.5px; color: var(--muted); line-height: 1.62; margin-top: 12px; }
+  .cell .d code { font-family: var(--mono); font-size: 17px; color: var(--blue); }
+  .cell .d b { color: var(--ink); }
+
+  /* 底部产出条 */
+  .output {
+    margin-top: 26px; display: flex; align-items: center; gap: 40px;
+    border: 1px solid var(--line); background: var(--card); padding: 22px 40px;
+  }
+  .output .lab {
+    flex: none; font-family: var(--mono); font-size: 15px; letter-spacing: 0.2em; color: var(--muted);
+    border-right: 1px solid var(--line); padding-right: 40px; line-height: 1.7;
+  }
+  .output .files { display: flex; gap: 18px; align-items: center; flex: 1; }
+  .ofile {
+    font-family: var(--mono); font-size: 18px; color: var(--blue);
+    border: 1px solid var(--line); background: var(--paper); padding: 10px 20px;
+  }
+  .output .plus { font-size: 22px; color: var(--faint); }
+  .output .note { font-size: 18px; color: var(--muted); margin-left: auto; }
+  .output .note b { color: var(--pink-deep); }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand"><img src="../assets/logos/bilibili-pink.svg" alt="bilibili"><span>BILIBILI TOPIC LAKEHOUSE</span></div>
+    <div class="course">数据科学导论 · 课程设计汇报</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">02 · PREPROCESSING</div>
+      <h1 class="page-title">预处理：把原始 CSV 变成<span class="hl">可建模</span>的数据</h1>
+    </div>
+    <div class="page-sub" style="max-width:480px; text-align:right;">
+      正式流程在 Bronze → Silver 完成<br>notebook 用 pandas 等价复现
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="cell">
+      <div class="key">① DEDUPE</div>
+      <div class="t">去重</div>
+      <div class="d">视频按 <code>bvid</code> 保留详情成功、指标最完整的一条；搜索命中按 <code>bvid+keyword+order+page+rank</code>；弹幕按 <code>dmid</code> 或稳定哈希</div>
+    </div>
+    <div class="cell">
+      <div class="key">② TYPE CAST</div>
+      <div class="t">类型转换</div>
+      <div class="d">播放 / 点赞 / 投币 / 收藏 / 评论 / 弹幕数 → <b>整数</b>；发布、抓取、弹幕发送时间 → <b>时间戳</b>，解析失败保留 <code>NaT</code></div>
+    </div>
+    <div class="cell">
+      <div class="key">③ MISSING</div>
+      <div class="t">缺失值处理</div>
+      <div class="d">空串、<code>--</code>、<code>-</code>、"未知" 统一转缺失；文本留空或 <code>unknown</code>；建模用数值统一填 0 或业务中性值</div>
+    </div>
+    <div class="cell">
+      <div class="key">④ UNNEST</div>
+      <div class="t">JSON 拆分</div>
+      <div class="d"><code>pages_json</code> 拆成视频分 P 表，形成 <code>bvid + cid + page + part</code> 结构——弹幕请求与事实表都依赖它</div>
+    </div>
+    <div class="cell">
+      <div class="key">⑤ DERIVE</div>
+      <div class="t">指标派生</div>
+      <div class="d">总互动数、<b>每万播放互动数</b>、点赞率 / 投币率 / 收藏率 / 评论率、视频年龄——把绝对量变成可比较的比率</div>
+    </div>
+    <div class="cell">
+      <div class="key">⑥ RESCALE</div>
+      <div class="t">log1p 缩放</div>
+      <div class="d">播放、点赞等计数字段呈<b>长尾分布</b>，用 <code>log1p</code> 压缩量级，避免极少数头部爆款视频压制整个模型</div>
+    </div>
+  </div>
+
+  <div class="output">
+    <div class="lab">产出<br>OUTPUT</div>
+    <div class="files">
+      <span class="ofile">videos_preprocessed.csv</span>
+      <span class="plus">+</span>
+      <span class="ofile">danmaku_preprocessed.csv</span>
+      <span class="plus">+</span>
+      <span class="ofile">log_* × 8 个特征列</span>
+    </div>
+    <div class="note">每个视频新增 <b>10+ 个派生指标</b>，直接供评分与聚类使用</div>
+  </div>
+
+  <div class="page-footer"><div class="sec">数据预处理 · PREPROCESSING</div><div>raw CSV → 可建模特征</div></div>
+</body>
+</html>
