@@ -682,6 +682,104 @@ KNN($k=15$) & 0.7913 & 0.6139 & 0.4441 & 0.5154 & 0.7968 & 0.5316 \\
 \caption{最优分类模型的混淆矩阵与特征重要性}\label{fig:rf}
 \end{figure}
 
+\subsection{模型稳健性：K 折交叉验证与灵敏度分析}
+为验证上述回归与分类结论并非“某一次幸运划分”的产物，本节从两个角度做稳健性检验：
+\textbf{(1) K 折交叉验证}（不同折数 $k$ 与逐折稳定性）；\textbf{(2) 灵敏度分析}（超参数验证曲线与
+决策阈值灵敏度）。
+
+\subsubsection{K 折交叉验证}
+分别用 $k=3,5,10$ 折交叉验证重估各模型（回归用 $R^2$、分类用 AUC），结果见表~\ref{tab:cvk}。
+三种折数下均值高度一致：随机森林回归 $R^2$ 稳定在 0.949–0.950、分类 AUC 稳定在 0.943–0.946；
+折数越大单折测试样本越少，逐折标准差略升（约 0.003–0.018），但结论\textbf{不依赖具体划分}。
+图~\ref{fig:cvbox} 的 10 折逐折箱线图显示：随机森林箱体最高且最窄（低方差、强泛化），朴素贝叶斯
+明显偏低，与 \S5.5 一致。
+
+\begin{table}[H]\centering\small
+\caption{不同折数 K 折交叉验证（均值 $\pm$ 标准差）}\label{tab:cvk}
+\begin{minipage}{0.49\textwidth}\centering
+\textbf{回归任务（$R^2$）}\\[3pt]
+\begin{tabular}{lccc}
+\toprule
+模型 & 3 折 & 5 折 & 10 折 \\
+\midrule
+线性回归 & .9305 & .9306 & .9305 \\
+岭回归 & .9305 & .9306 & .9305 \\
+Lasso & .9297 & .9298 & .9298 \\
+\textbf{随机森林} & \textbf{.9486} & \textbf{.9493} & \textbf{.9497} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}\centering
+\textbf{分类任务（AUC）}\\[3pt]
+\begin{tabular}{lccc}
+\toprule
+模型 & 3 折 & 5 折 & 10 折 \\
+\midrule
+逻辑回归 & .7871 & .7875 & .7877 \\
+KNN & .8009 & .8068 & .8081 \\
+决策树 & .8985 & .8990 & .8973 \\
+朴素贝叶斯 & .6921 & .6918 & .6909 \\
+\textbf{随机森林} & \textbf{.9431} & \textbf{.9454} & \textbf{.9456} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{figures/cv_fold_box.png}
+\caption{10 折逐折得分箱线图（左：回归 $R^2$；右：分类 AUC，绿色三角为均值）}\label{fig:cvbox}
+\end{figure}
+
+\subsubsection{超参数灵敏度分析}
+图~\ref{fig:sens} 给出四条验证曲线：
+
+\begin{itemize}
+  \item \textbf{(a) 岭回归正则强度}：$R^2$ 在 $\alpha\lesssim 100$ 几乎不变、训练与交叉验证曲线
+  近乎重合（过拟合很小），$\alpha$ 过大才显著欠拟合，说明取 $\alpha=1$ 稳妥，也解释了 \S5.4 中
+  岭回归与线性回归结果几乎一致。
+  \item \textbf{(b) KNN 邻居数}：$k$ 过小（如 1）方差大、得分偏低；AUC 在 $k\approx15$ 达峰后缓降，
+  验证了选 $k=15$ 的合理性，印证课程关于 $k$ 偏差-方差权衡的论述。
+  \item \textbf{(c) 决策树深度}：训练 F1 随深度单调上升，而交叉验证 F1 在深度约 6–9 处达到平台后
+  不再提升——\textbf{典型的偏差-方差权衡}：过浅欠拟合、过深过拟合，故限制 \verb|max_depth=6|。
+  \item \textbf{(d) 随机森林树数量}：F1 在约 100 棵后趋于平台、收益递减，交叉验证波动带稳定，
+  支持取 \verb|n_estimators=400| 在精度与成本间折中。
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{figures/sensitivity_curves.png}
+\caption{四个超参数的验证曲线（灵敏度分析）}\label{fig:sens}
+\end{figure}
+
+\subsubsection{决策阈值灵敏度}
+“高播放”正类的定义阈值会改变类别均衡，进而影响指标。将阈值从播放量 70\% 分位提到 90\% 分位
+（正类占比从 30\% 降到 10\%），随机森林表现见表~\ref{tab:thr} 与图~\ref{fig:thr}：
+\textbf{AUC 始终稳定在 0.94 左右}（排序能力与阈值无关、鲁棒性强），但\textbf{召回率与 F1 随正类
+变稀有而明显下降}（越极端的爆款越难被全部识别）。值得注意的是准确率反而随阈值升高（0.883→0.925），
+这只是多数类占比变大的假象——恰好印证课程“类别不平衡时应同时看 AUC 与 F1、不能只看准确率”的结论。
+
+\begin{table}[H]\centering\small
+\caption{决策阈值（正类分位数）灵敏度（随机森林，测试集）}\label{tab:thr}
+\begin{tabular}{ccccccc}
+\toprule
+分位阈值 & 正类占比 & 准确率 & 精确率 & 召回率 & F1 & AUC \\
+\midrule
+0.70 & 0.30 & 0.8829 & 0.8447 & 0.7469 & 0.7928 & 0.9480 \\
+0.75 & 0.25 & 0.8853 & 0.8049 & 0.7139 & 0.7567 & 0.9398 \\
+0.80 & 0.20 & 0.8999 & 0.7913 & 0.6780 & 0.7303 & 0.9457 \\
+0.85 & 0.15 & 0.8975 & 0.7244 & 0.5125 & 0.6003 & 0.9350 \\
+0.90 & 0.10 & 0.9248 & 0.7062 & 0.4252 & 0.5308 & 0.9453 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.7\textwidth]{figures/threshold_sensitivity.png}
+\caption{决策阈值灵敏度：AUC 稳定而 F1/召回率随正类变稀有而下降}\label{fig:thr}
+\end{figure}
+
+\textbf{小结。} K 折交叉验证表明结论对数据划分稳健，灵敏度分析表明结论对超参数与阈值选择稳健——
+随机森林在回归与分类上均为稳定可靠的优选模型。
+
 \subsection{任务三：无监督——KMeans 视频聚类}
 对 log 计数与互动率特征标准化后做 KMeans 聚类。用\textbf{肘部法}与\textbf{轮廓系数}辅助选 $k$
 （图~\ref{fig:ksel}），综合取 $k=4$，轮廓系数约 0.39。PCA 二维投影（图~\ref{fig:kmeans}）显示

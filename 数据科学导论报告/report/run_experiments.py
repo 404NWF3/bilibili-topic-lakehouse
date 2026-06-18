@@ -8,8 +8,14 @@
 from __future__ import annotations
 
 import json
+import sys
 import warnings
 from pathlib import Path
+
+try:  # 让中文与 R² 等字符在 GBK 控制台下也能打印
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
 
 import numpy as np
 import pandas as pd
@@ -17,7 +23,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from sklearn.model_selection import train_test_split, cross_val_score, KFold, StratifiedKFold
+from sklearn.model_selection import (
+    train_test_split, cross_val_score, KFold, StratifiedKFold, validation_curve,
+)
 from sklearn.linear_model import LinearRegression, Ridge, Lasso, LogisticRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
@@ -405,6 +413,191 @@ def clustering(df: pd.DataFrame) -> None:
     print("\n=== 聚类画像 ===\n", prof.to_string())
 
 
+# ----------------------------------------------------------------------------
+# 共用特征构造（供交叉验证与灵敏度分析复用）
+# ----------------------------------------------------------------------------
+REG_FEATS = ["log_like_count", "log_coin_count", "log_favorite_count",
+             "log_reply_count", "log_danmaku_count", "log_share_count",
+             "title_len", "page_count"]
+CLF_FEATS = ["like_rate", "coin_rate", "favorite_rate", "reply_rate",
+             "danmaku_rate", "interaction_per_10k_views",
+             "title_len", "description_len", "page_count",
+             "query_keyword_count", "search_hit_count"]
+
+
+def reg_xy(df: pd.DataFrame):
+    X = df[REG_FEATS].replace([np.inf, -np.inf], np.nan).fillna(0)
+    return X, df["log_view_count"].values
+
+
+def clf_xy(df: pd.DataFrame, q: float = 0.75):
+    X = df[CLF_FEATS].replace([np.inf, -np.inf], np.nan).fillna(0)
+    y = (df["view_count"] >= df["view_count"].quantile(q)).astype(int).values
+    return X, y
+
+
+def reg_models():
+    return {
+        "线性回归": Pipeline([("sc", StandardScaler()), ("m", LinearRegression())]),
+        "岭回归": Pipeline([("sc", StandardScaler()), ("m", Ridge(alpha=1.0))]),
+        "Lasso": Pipeline([("sc", StandardScaler()), ("m", Lasso(alpha=0.01))]),
+        "随机森林": RandomForestRegressor(n_estimators=300, max_depth=14,
+                                       random_state=RANDOM_STATE, n_jobs=-1),
+    }
+
+
+def clf_models():
+    return {
+        "逻辑回归": Pipeline([("sc", StandardScaler()),
+                          ("m", LogisticRegression(max_iter=2000))]),
+        "KNN": Pipeline([("sc", StandardScaler()),
+                        ("m", KNeighborsClassifier(n_neighbors=15))]),
+        "决策树": DecisionTreeClassifier(max_depth=6, min_samples_leaf=30,
+                                      random_state=RANDOM_STATE),
+        "朴素贝叶斯": Pipeline([("sc", StandardScaler()), ("m", GaussianNB())]),
+        "随机森林": RandomForestClassifier(n_estimators=400, max_depth=16,
+                                       random_state=RANDOM_STATE, n_jobs=-1),
+    }
+
+
+# ----------------------------------------------------------------------------
+# K 折交叉验证分析：不同 k、逐折稳定性
+# ----------------------------------------------------------------------------
+def cv_analysis(df: pd.DataFrame) -> None:
+    Xr, yr = reg_xy(df)
+    Xc, yc = clf_xy(df)
+
+    # (1) 不同折数 k 的对比（k=3/5/10）
+    ks = [3, 5, 10]
+    reg_rows, clf_rows = [], []
+    for name, model in reg_models().items():
+        row = {"model": name}
+        for k in ks:
+            s = cross_val_score(model, Xr, yr, cv=KFold(k, shuffle=True, random_state=RANDOM_STATE),
+                                scoring="r2")
+            row[f"k{k}"] = f"{s.mean():.4f}±{s.std():.4f}"
+        reg_rows.append(row)
+    for name, model in clf_models().items():
+        row = {"model": name}
+        for k in ks:
+            s = cross_val_score(model, Xc, yc, cv=StratifiedKFold(k, shuffle=True, random_state=RANDOM_STATE),
+                                scoring="roc_auc")
+            row[f"k{k}"] = f"{s.mean():.4f}±{s.std():.4f}"
+        clf_rows.append(row)
+    pd.DataFrame(reg_rows).to_csv(HERE / "cv_kfold_regression.csv", index=False, encoding="utf-8-sig")
+    pd.DataFrame(clf_rows).to_csv(HERE / "cv_kfold_classification.csv", index=False, encoding="utf-8-sig")
+    metrics["cv_kfold_regression"] = reg_rows
+    metrics["cv_kfold_classification"] = clf_rows
+    print("\n=== K 折(R²,回归) ===\n", pd.DataFrame(reg_rows).to_string(index=False))
+    print("\n=== K 折(AUC,分类) ===\n", pd.DataFrame(clf_rows).to_string(index=False))
+
+    # (2) 10 折逐折得分箱线图（稳定性）
+    reg_fold = {name: cross_val_score(m, Xr, yr, cv=KFold(10, shuffle=True, random_state=RANDOM_STATE),
+                                      scoring="r2")
+                for name, m in reg_models().items()}
+    clf_fold = {name: cross_val_score(m, Xc, yc, cv=StratifiedKFold(10, shuffle=True, random_state=RANDOM_STATE),
+                                      scoring="roc_auc")
+                for name, m in clf_models().items()}
+    fig, ax = plt.subplots(1, 2, figsize=(12, 4.6))
+    ax[0].boxplot(list(reg_fold.values()), labels=list(reg_fold.keys()), showmeans=True)
+    ax[0].set_title("回归模型 10 折逐折 R²"); ax[0].set_ylabel("R²")
+    ax[0].tick_params(axis="x", rotation=20)
+    ax[1].boxplot(list(clf_fold.values()), labels=list(clf_fold.keys()), showmeans=True)
+    ax[1].set_title("分类模型 10 折逐折 AUC"); ax[1].set_ylabel("AUC")
+    ax[1].tick_params(axis="x", rotation=20)
+    fig.tight_layout(); fig.savefig(FIG / "cv_fold_box.png"); plt.close(fig)
+
+
+# ----------------------------------------------------------------------------
+# 灵敏度分析：超参数验证曲线 + 决策阈值灵敏度
+# ----------------------------------------------------------------------------
+def sensitivity_analysis(df: pd.DataFrame) -> None:
+    Xr, yr = reg_xy(df)
+    Xc, yc = clf_xy(df)
+    kf = KFold(5, shuffle=True, random_state=RANDOM_STATE)
+    skf = StratifiedKFold(5, shuffle=True, random_state=RANDOM_STATE)
+
+    fig, axes = plt.subplots(2, 2, figsize=(12, 9))
+
+    # (a) 岭回归正则强度 alpha 对 R² 的灵敏度
+    alphas = np.logspace(-2, 4, 12)
+    ridge_pipe = Pipeline([("sc", StandardScaler()), ("m", Ridge())])
+    tr, va = validation_curve(ridge_pipe, Xr, yr, param_name="m__alpha",
+                              param_range=alphas, cv=kf, scoring="r2", n_jobs=-1)
+    ax = axes[0, 0]
+    ax.plot(alphas, tr.mean(1), "o-", label="训练集")
+    ax.plot(alphas, va.mean(1), "s-", label="交叉验证")
+    ax.fill_between(alphas, va.mean(1) - va.std(1), va.mean(1) + va.std(1), alpha=0.15)
+    ax.set_xscale("log"); ax.set_xlabel("岭回归 alpha"); ax.set_ylabel("R²")
+    ax.set_title("(a) 岭回归正则强度灵敏度"); ax.legend()
+
+    # (b) KNN 邻居数 k 对 F1 / AUC 的灵敏度
+    ks = [1, 3, 5, 9, 15, 25, 41, 61, 91]
+    knn_pipe = Pipeline([("sc", StandardScaler()), ("m", KNeighborsClassifier())])
+    f1_tr, f1_va = validation_curve(knn_pipe, Xc, yc, param_name="m__n_neighbors",
+                                    param_range=ks, cv=skf, scoring="f1", n_jobs=-1)
+    auc_tr, auc_va = validation_curve(knn_pipe, Xc, yc, param_name="m__n_neighbors",
+                                      param_range=ks, cv=skf, scoring="roc_auc", n_jobs=-1)
+    ax = axes[0, 1]
+    ax.plot(ks, f1_va.mean(1), "o-", label="F1 (CV)")
+    ax.plot(ks, auc_va.mean(1), "s-", label="AUC (CV)")
+    ax.set_xlabel("KNN 邻居数 k"); ax.set_ylabel("得分")
+    ax.set_title("(b) KNN 邻居数灵敏度"); ax.legend()
+
+    # (c) 决策树最大深度：训练 vs 交叉验证（偏差-方差）
+    depths = list(range(1, 17))
+    tree = DecisionTreeClassifier(min_samples_leaf=30, random_state=RANDOM_STATE)
+    dt_tr, dt_va = validation_curve(tree, Xc, yc, param_name="max_depth",
+                                    param_range=depths, cv=skf, scoring="f1", n_jobs=-1)
+    ax = axes[1, 0]
+    ax.plot(depths, dt_tr.mean(1), "o-", label="训练集 F1")
+    ax.plot(depths, dt_va.mean(1), "s-", label="交叉验证 F1")
+    ax.set_xlabel("决策树最大深度"); ax.set_ylabel("F1")
+    ax.set_title("(c) 决策树深度：偏差-方差权衡"); ax.legend()
+
+    # (d) 随机森林树数量对 F1 的灵敏度
+    n_trees = [25, 50, 100, 200, 400, 600]
+    rf = RandomForestClassifier(max_depth=16, random_state=RANDOM_STATE, n_jobs=-1)
+    rf_tr, rf_va = validation_curve(rf, Xc, yc, param_name="n_estimators",
+                                    param_range=n_trees, cv=skf, scoring="f1", n_jobs=-1)
+    ax = axes[1, 1]
+    ax.plot(n_trees, rf_va.mean(1), "o-", color="#fb7299", label="F1 (CV)")
+    ax.fill_between(n_trees, rf_va.mean(1) - rf_va.std(1), rf_va.mean(1) + rf_va.std(1),
+                    alpha=0.15, color="#fb7299")
+    ax.set_xlabel("随机森林树数量"); ax.set_ylabel("F1")
+    ax.set_title("(d) 随机森林树数量灵敏度"); ax.legend()
+
+    fig.tight_layout(); fig.savefig(FIG / "sensitivity_curves.png"); plt.close(fig)
+
+    # (e) 决策阈值（正类定义分位数）灵敏度
+    qs = [0.70, 0.75, 0.80, 0.85, 0.90]
+    rows = []
+    for q in qs:
+        Xq, yq = clf_xy(df, q)
+        Xtr, Xte, ytr, yte = train_test_split(
+            Xq, yq, test_size=0.3, random_state=RANDOM_STATE, stratify=yq)
+        m = RandomForestClassifier(n_estimators=400, max_depth=16,
+                                   random_state=RANDOM_STATE, n_jobs=-1).fit(Xtr, ytr)
+        yp = m.predict(Xte); proba = m.predict_proba(Xte)[:, 1]
+        rows.append({"quantile": q, "positive_ratio": round(float(yq.mean()), 4),
+                     "accuracy": round(accuracy_score(yte, yp), 4),
+                     "precision": round(precision_score(yte, yp), 4),
+                     "recall": round(recall_score(yte, yp), 4),
+                     "f1": round(f1_score(yte, yp), 4),
+                     "auc": round(roc_auc_score(yte, proba), 4)})
+    thr = pd.DataFrame(rows)
+    thr.to_csv(HERE / "threshold_sensitivity.csv", index=False, encoding="utf-8-sig")
+    metrics["threshold_sensitivity"] = rows
+    print("\n=== 阈值灵敏度(随机森林) ===\n", thr.to_string(index=False))
+    fig, ax = plt.subplots(figsize=(7.5, 4.6))
+    for col, mk in [("accuracy", "o"), ("precision", "s"), ("recall", "^"),
+                    ("f1", "d"), ("auc", "x")]:
+        ax.plot(thr["quantile"], thr[col], mk + "-", label=col)
+    ax.set_xlabel("高播放正类阈值（播放量分位数）"); ax.set_ylabel("得分")
+    ax.set_title("决策阈值灵敏度（随机森林）"); ax.legend(ncol=3, fontsize=8)
+    fig.tight_layout(); fig.savefig(FIG / "threshold_sensitivity.png"); plt.close(fig)
+
+
 def main() -> None:
     df = load_videos()
     print("成功详情视频数:", len(df))
@@ -412,6 +605,8 @@ def main() -> None:
     regression(df)
     classification(df)
     clustering(df)
+    cv_analysis(df)
+    sensitivity_analysis(df)
     (HERE / "metrics.json").write_text(
         json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
     print("\n图表与指标已写入:", FIG)
