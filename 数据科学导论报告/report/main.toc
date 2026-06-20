@@ -1,0 +1,56 @@
+\contentsline {section}{摘要}{1}{section*.1}%
+\contentsline {section}{\numberline {1}研究背景与选题意义}{4}{section.1}%
+\contentsline {section}{\numberline {2}数据采集：对象、技术与反爬}{4}{section.2}%
+\contentsline {subsection}{\numberline {2.1}爬取对象与三层数据结构}{4}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}反爬挑战之一：SPA 单页应用与动态渲染}{4}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}爬虫方案的演进与实证}{5}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}DOM 解析：Playwright 驱动 Chromium}{7}{subsection.2.4}%
+\contentsline {subsection}{\numberline {2.5}API 的发现与复用}{7}{subsection.2.5}%
+\contentsline {subsection}{\numberline {2.6}为什么要在五种模式下爬取}{8}{subsection.2.6}%
+\contentsline {subsection}{\numberline {2.7}反爬机制与合规应对}{8}{subsection.2.7}%
+\contentsline {subsection}{\numberline {2.8}采集规模}{9}{subsection.2.8}%
+\contentsline {section}{\numberline {3}数据存储：从课程数据库到数据湖仓}{9}{section.3}%
+\contentsline {subsection}{\numberline {3.1}为什么不用单一数据库}{9}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Bronze / Silver / Gold 三层与星座模型}{10}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}技术栈与数据流}{11}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Python 如何与数据仓库交互}{12}{subsection.3.4}%
+\contentsline {section}{\numberline {4}数据预处理}{13}{section.4}%
+\contentsline {subsection}{\numberline {4.1}为什么需要预处理}{13}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}主要预处理步骤}{13}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}离群值、分布与对数变换的效果}{13}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}相关性分析}{14}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}标准化}{15}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}预处理与探索性可视化的完整实证}{15}{subsection.4.6}%
+\contentsline {subsubsection}{\numberline {4.6.1}基本统计特征}{15}{subsubsection.4.6.1}%
+\contentsline {subsubsection}{\numberline {4.6.2}缺失值的分层处理}{16}{subsubsection.4.6.2}%
+\contentsline {subsubsection}{\numberline {4.6.3}异常值检测与缩尾处理}{16}{subsubsection.4.6.3}%
+\contentsline {subsubsection}{\numberline {4.6.4}数据编码与标准化}{17}{subsubsection.4.6.4}%
+\contentsline {subsubsection}{\numberline {4.6.5}分类比例与变量关系强度}{17}{subsubsection.4.6.5}%
+\contentsline {subsubsection}{\numberline {4.6.6}进阶探索性可视化}{18}{subsubsection.4.6.6}%
+\contentsline {section}{\numberline {5}数据挖掘与机器学习}{20}{section.5}%
+\contentsline {subsection}{\numberline {5.1}总览}{20}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}弹幕情感分析：中文 RoBERTa}{20}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}有监督学习：实验设计与评估方法}{20}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}任务一：回归——用互动指标预测播放量}{20}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.5}任务二：分类——识别“高播放”视频}{23}{subsection.5.5}%
+\contentsline {subsection}{\numberline {5.6}模型稳健性：K 折交叉验证与灵敏度分析}{26}{subsection.5.6}%
+\contentsline {subsubsection}{\numberline {5.6.1}K 折交叉验证}{26}{subsubsection.5.6.1}%
+\contentsline {subsubsection}{\numberline {5.6.2}超参数灵敏度分析}{27}{subsubsection.5.6.2}%
+\contentsline {subsubsection}{\numberline {5.6.3}决策阈值灵敏度}{28}{subsubsection.5.6.3}%
+\contentsline {subsection}{\numberline {5.7}任务三：无监督——KMeans 视频聚类}{29}{subsection.5.7}%
+\contentsline {subsection}{\numberline {5.8}文本特征分析：标题与简介能告诉我们什么}{30}{subsection.5.8}%
+\contentsline {subsubsection}{\numberline {5.8.1}中文预处理与五类文本特征表示}{31}{subsubsection.5.8.1}%
+\contentsline {subsubsection}{\numberline {5.8.2}文本特征对“高播放”的预测力}{31}{subsubsection.5.8.2}%
+\contentsline {subsubsection}{\numberline {5.8.3}三种文本分类器对比}{32}{subsubsection.5.8.3}%
+\contentsline {subsubsection}{\numberline {5.8.4}LDA 主题模型与主题热度画像}{32}{subsubsection.5.8.4}%
+\contentsline {subsubsection}{\numberline {5.8.5}标题营销话术的“提升度”与判别词}{33}{subsubsection.5.8.5}%
+\contentsline {subsubsection}{\numberline {5.8.6}文本主题簇 vs 互动行为簇}{34}{subsubsection.5.8.6}%
+\contentsline {subsection}{\numberline {5.9}湖仓 Gold 层的可解释挖掘表}{35}{subsection.5.9}%
+\contentsline {section}{\numberline {6}结果可视化}{36}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Python Seaborn 补充可视化}{36}{subsection.6.1}%
+\contentsline {section}{\numberline {7}与同类课程报告的对比与改进}{37}{section.7}%
+\contentsline {subsection}{\numberline {7.1}从“描述性分析”走向“预测性分析”}{38}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}方法论层面的三点关键改进}{38}{subsection.7.2}%
+\contentsline {section}{\numberline {8}结论与分析}{39}{section.8}%
+\contentsline {section}{\numberline {9}不足与展望}{42}{section.9}%
+\contentsline {section}{\numberline {A}关键代码与复现说明}{42}{appendix.A}%

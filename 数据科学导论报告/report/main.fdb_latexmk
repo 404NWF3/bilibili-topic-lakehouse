@@ -1,12 +1,10 @@
 # Fdb version 4
-["xdvipdfmx"] 1781947170.30362 "main.xdv" "main.pdf" "main" 1781947184.07681 0
-  "main.xdv" 1781947170 672680 e0de861f96085223872c86e473244ed1 "xelatex"
-  "数据科学导论报告/report/main.xdv" 0 -1 0 ""
+["xdvipdfmx"] 1781961308.1152 "main.xdv" "main.pdf" "main" 1781961321.0398 0
+  "main.xdv" 1781961307 659412 2bf0660035248560f7378ca8ef2e531d "xelatex"
   (generated)
   "main.pdf"
-  "数据科学导论报告/report/main.pdf"
   (rewritten before read)
-["xelatex"] 1781947167.77999 "main.tex" "main.xdv" "main" 1781947184.07132 0
+["xelatex"] 1781961305.68999 "main.tex" "main.xdv" "main" 1781961321.03402 0
   "c:/Windows/Fonts/msyh.ttc" 1701670853 19701556 07c864a5b15e68fa47639738197fae38 ""
   "c:/texlive/2026/texmf-dist/fonts/map/fontname/texfonts.map" 1776754016 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "c:/texlive/2026/texmf-dist/fonts/tfm/adobe/zapfding/pzdr.tfm" 1776755706 1528 7e12f4c0fcf5a072cebdcfbfc610f54c ""
@@ -168,6 +166,7 @@
   "c:/texlive/2026/texmf-dist/tex/latex/listings/lstlang1.sty" 1776754435 206518 095934a0019dcba14af528744bf9b295 ""
   "c:/texlive/2026/texmf-dist/tex/latex/listings/lstmisc.sty" 1776754435 77105 002e983b638eadbf04e580642335f689 ""
   "c:/texlive/2026/texmf-dist/tex/latex/listings/lstpatch.sty" 1776754435 353 9024412f43e92cd5b21fe9ded82d0610 ""
+  "c:/texlive/2026/texmf-dist/tex/latex/ltablex/ltablex.sty" 1776754472 6021 43ef4b327cd0a38df15482bafd67d6df ""
   "c:/texlive/2026/texmf-dist/tex/latex/pgf/basiclayer/pgf.sty" 1776754841 1090 bae35ef70b3168089ef166db3e66f5b2 ""
   "c:/texlive/2026/texmf-dist/tex/latex/pgf/basiclayer/pgfcore.sty" 1776754841 373 00b204b1d7d095b892ad31a7494b0373 ""
   "c:/texlive/2026/texmf-dist/tex/latex/pgf/compatibility/pgfcomp-version-0-65.sty" 1776754841 21013 f4ff83d25bb56552493b030f27c075ae ""
@@ -185,6 +184,7 @@
   "c:/texlive/2026/texmf-dist/tex/latex/tools/tabularx.sty" 1776755461 7243 a2c17f18e2c9b702b84fad03d5f9c78b ""
   "c:/texlive/2026/texmf-dist/tex/latex/url/url.sty" 1776755564 12796 8edb7d69a20b857904dd0ea757c14ec9 ""
   "c:/texlive/2026/texmf-dist/tex/latex/xcolor/xcolor.sty" 1776755637 55384 b454dec21c2d9f45ec0b793f0995b992 ""
+  "c:/texlive/2026/texmf-dist/tex/latex/xltabular/xltabular.sty" 1776755668 4020 2a8868abba10077001a8d63ade8a516c ""
   "c:/texlive/2026/texmf-dist/tex/latex/zhnumber/zhnumber-utf8.cfg" 1776755712 5700 603e2f09dad175efabc8594730623a0b ""
   "c:/texlive/2026/texmf-dist/tex/latex/zhnumber/zhnumber.sty" 1776755712 38160 aafa8d740e4f21b62a4acd4835e54359 ""
   "c:/texlive/2026/texmf-dist/tex/xelatex/xecjk/xeCJK-listings.sty" 1776755645 13930 23a8e09aee20f10c713bb1f2be5a2432 ""
@@ -235,13 +235,6 @@
   "figures/screens/mining2.png" 1781799640 93449 9c1773399d408db8d3fe2d4ae6eafff9 ""
   "figures/screens/sentiment_run.png" 1781799640 81211 c2a93dc39a24aa503eaba4cf045e5a04 ""
   "figures/screens/sentiment_silver.png" 1781799640 193130 de8d05478c9a0dd1fe008d7d5c3fa3d1 ""
-  "figures/seaborn/fig1_corr_heatmap.png" 1781873208 121013 fac930d2671713f86d3b407bb20a1351 ""
-  "figures/seaborn/fig2_view_distribution.png" 1781873208 84789 431c0c7a01d6f8831aebf4e7e16626f2 ""
-  "figures/seaborn/fig3_scatter_view_interaction.png" 1781873208 102620 1ef08e3b70879e6d9a9c58a846d511af ""
-  "figures/seaborn/fig4_box_hotscore_cluster.png" 1781873208 51538 d7076d3708f498651a86e90859e8fe95 ""
-  "figures/seaborn/fig5_anomaly_count.png" 1781873208 40082 0731fc62405b5beee333b65a987bdb22 ""
-  "figures/seaborn/fig7_danmaku.png" 1781873209 86511 f2dbc5d880f9ec6b60a433668664d95a ""
-  "figures/seaborn/fig8_hot_vs_potential.png" 1781873208 99719 ef1a5bbe431063c11fd62930a2af0455 ""
   "figures/sensitivity_curves.png" 1781887681 150243 a21ee5b665d5691f03538eae48b74d75 ""
   "figures/text/lda_topic_heat.png" 1781889032 56077 0b04bc59269209f31da0058122210bf8 ""
   "figures/text/text_model_roc.png" 1781889031 61710 2740303488da6c48aa40d63b7ff56a0a ""
@@ -250,10 +243,10 @@
   "figures/text/wordcloud_hot_vs_normal.png" 1781889033 463691 2df36ad30b64bb530bc5148dbcf9ba14 ""
   "figures/threshold_sensitivity.png" 1781887686 64158 c540289c017ae05a90f4f1557b4d1159 ""
   "figures/view_distribution.png" 1781887609 44309 7864773f1c8d05b8bd0f1ec62583ff32 ""
-  "main.aux" 1781947170 26288 b748efadfbf99bc431198786a608ce6f "xelatex"
-  "main.out" 1781947170 9037 c6f888f46b722eb4407e0c1e39b63522 "xelatex"
-  "main.tex" 1781947109 93521 61363ab30ced911ef8612aebc9cac165 ""
-  "main.toc" 1781947170 6026 4e78a129a16c75407db3e6a78cb7957b "xelatex"
+  "main.aux" 1781961307 24540 367538fb8df9b3f0141222abc85379d2 "xelatex"
+  "main.out" 1781961307 8237 d4816124ab2601f5c76b8f3eed95de90 "xelatex"
+  "main.tex" 1781961288 90662 432d8db994a85e1f774c1cd21e4228da ""
+  "main.toc" 1781961307 5520 de7cc12e88e97a4eb09ad3676f03d86b "xelatex"
   (generated)
   "main.aux"
   "main.log"

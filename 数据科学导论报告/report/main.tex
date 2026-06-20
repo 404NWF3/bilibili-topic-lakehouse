@@ -4,6 +4,7 @@
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{tabularx}
+\usepackage{xltabular}
 \usepackage{array}
 \usepackage{amsmath}
 \usepackage{amssymb}
@@ -399,9 +400,27 @@ SPA 动态渲染 & Playwright 模拟浏览器渲染 + 等待选择器 + 滚动�
 
 \subsection{Bronze / Silver / Gold 三层与星座模型}
 
-项目采用本地 Docker Compose 部署湖仓实验环境，整体链路为：
+\begin{itemize}
+  \item \textbf{Bronze（原始层）}：四个 CSV（搜索命中、视频、弹幕、弹幕任务）经 Kafka/Spark 原样
+  落入 Iceberg 原始表，保留全部原始字段，可追溯。
+  \item \textbf{Silver（规范层）}：清洗文本、解析时间与数字、按 BV/dmid 去重、拆分分 P、派生互动
+  指标，并对弹幕做情感标注。
+  \item \textbf{Gold（分析层）}：构建\textbf{星座模型}——维度表 \verb|dim_video|、\verb|dim_up|、
+  \verb|dim_topic|、\verb|dim_time|，事实表 \verb|fact_video_snapshot|、\verb|fact_topic_video|、
+  \verb|fact_danmaku_event|，并进一步生成数据集市与挖掘表（热门评分、聚类、异常、UP 影响力等）。
+\end{itemize}
 
-\begin{center}
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/screens/gold_er.png}
+\caption{Gold 星座模型与弹幕事实表 ER 关系}\label{fig:golder}
+\end{figure}
+
+\subsection{技术栈与数据流}
+存储与查询栈完全容器化（\verb|docker-compose|）：Kafka（消息）、MinIO（S3 对象存储，保存 Iceberg
+数据文件）、Hive Metastore（表元数据）、Spark 4.1（ETL 与 ML）、Trino 449（MPP SQL 查询）、
+Superset（可视化）。项目采用本地 Docker Compose 部署湖仓实验环境，整体链路为：
+
+\begin{figure}[H]\centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=1.4cm,
@@ -425,32 +444,9 @@ SPA 动态渲染 & Playwright 模拟浏览器渲染 + 等待选择器 + 滚动�
 \draw[arrow] (trino) |- (client);
 \end{tikzpicture}
 }
-\end{center}
-
-\begin{itemize}
-  \item \textbf{Bronze（原始层）}：四个 CSV（搜索命中、视频、弹幕、弹幕任务）经 Kafka/Spark 原样
-  落入 Iceberg 原始表，保留全部原始字段，可追溯。
-  \item \textbf{Silver（规范层）}：清洗文本、解析时间与数字、按 BV/dmid 去重、拆分分 P、派生互动
-  指标，并对弹幕做情感标注。
-  \item \textbf{Gold（分析层）}：构建\textbf{星座模型}——维度表 \verb|dim_video|、\verb|dim_up|、
-  \verb|dim_topic|、\verb|dim_time|，事实表 \verb|fact_video_snapshot|、\verb|fact_topic_video|、
-  \verb|fact_danmaku_event|，并进一步生成数据集市与挖掘表（热门评分、聚类、异常、UP 影响力等）。
-\end{itemize}
-
-\begin{figure}[H]\centering
-\includegraphics[width=0.92\textwidth]{figures/screens/gold_er.png}
-\caption{Gold 星座模型与弹幕事实表 ER 关系}\label{fig:golder}
+\caption{数据工程架构图}\label{fig:dwstructure}
 \end{figure}
 
-\subsection{技术栈与数据流}
-存储与查询栈完全容器化（\verb|docker-compose|）：Kafka（消息）、MinIO（S3 对象存储，保存 Iceberg
-数据文件）、Hive Metastore（表元数据）、Spark 4.1（ETL 与 ML）、Trino 449（MPP SQL 查询）、
-Superset（可视化）。数据流为：
-
-\begin{center}
-\small CSV $\to$ Kafka/Spark $\to$ \textbf{Bronze}(Iceberg) $\to$ \textbf{Silver} $\to$
-\textbf{Gold}(星座模型 + 挖掘表) $\to$ Trino $\to$ Superset Dashboard
-\end{center}
 
 \begin{figure}[H]\centering
 \begin{subfigure}{0.48\textwidth}\centering
@@ -518,7 +514,7 @@ df = pd.read_sql(sql, conn)        # 直接得到 pandas DataFrame
 \end{figure}
 
 \subsection{相关性分析}
-由于各指标不服从正态分布，采用\textbf{斯皮尔曼（Spearman）相关系数}衡量单调相关性
+采用\textbf{Spearman 相关系数}衡量单调相关性
 （图~\ref{fig:corr}）。结果显示互动类指标两两强正相关：点赞与投币 $\rho=0.93$、播放与点赞
 $\rho=0.97$。这说明当一个视频能吸引某种互动时，其它互动也会同步增强，但也提示
 \textbf{特征间高度共线}，对线性回归构成隐患（见 \S5.4）。
@@ -547,11 +543,27 @@ $\rho=0.97$。这说明当一个视频能吸引某种互动时，其它互动也
 对数尺度为主，均值仅作参考——这与 \S4.3 的结论一致。
 
 \subsubsection{缺失值的分层处理}
-缺失分三类并区别处理：\textbf{(1) 结构性缺失}（如“标题必须包含”为空表示
-未限定、“搜索排序参数”为空表示默认）用业务语义标签补齐；\textbf{(2) 文本缺失}（简介为空）新增
-“简介缺失”布尔标记并补空串；\textbf{(3) 抓取失败导致的数值缺失}\emph{不可}填 0（会把“未知”误读为
-“零播放/零互动”），故正式表现分析只用“详情抓取成功且发布时间可解析”的样本。进一步检查发现缺失
-集中于少数字段而非全表随机散落，支持上述分层策略。
+该数据集共 \textbf{27 列}，逐列统计后发现缺失\textbf{并非全表随机散落，而是高度集中于少数字段}，
+且不同字段的“空值”语义截然不同。因此不能用统一策略（统一填 0、统一删除、统一填均值）一刀切，
+必须\textbf{按缺失成因分层处理}。
+
+\textbf{(1) 结构性缺失——业务语义补齐。} 这类“缺失”实为采集设计的一部分，空值本身携带信息，
+并非数据质量问题。典型字段为：\verb|order|/\verb|search_orders|（排序参数）为空表示
+\emph{采用默认的综合排序}、\verb|is_combo| 为空表示\emph{非组合检索}。若按缺失丢弃会误删大量
+正常样本，故统一用业务语义标签补齐（“未限定”“综合默认”“否”），转为可参与分类编码的显式类别。
+
+\textbf{(2) 文本缺失——标记加占位。} 简介 \verb|description|、UP 主空间链接 \verb|up_space_url|
+等文本字段允许天然为空。对这类字段不删除：新增布尔标记列（如 \verb|desc_missing|）记录“是否缺失”
+这一本身可能有解释力的信号，再把原列补为空串，确保后续文本处理与 One-Hot 编码不会因 \verb|NaN| 报错。
+
+\textbf{(3) 抓取失败的数值缺失} 当视频详情接口抓取失败时
+（\verb|detail_status| 非 \verb|success|、\verb|detail_error| 非空），该视频的播放 \verb|view_count|、
+弹幕 \verb|danmaku_count|、评论 \verb|reply_count|、点赞 \verb|like_count|、投币 \verb|coin_count|、
+收藏 \verb|favorite_count|、转发 \verb|share_count|，以及 \verb|aid|/\verb|cid|/\verb|published_at|
+会\textbf{成片同时缺失}。这类缺失把“未知”填成 0 会被模型误读为“零播放、零互动”，
+从而严重扭曲长尾分布与相关性结构。本数据集 \textbf{11{,}339 行中约有 15 行详情抓取失败}，故正式
+表现分析只保留\textbf{“详情抓取成功（detail\_status=success）且发布时间可解析”}的 \textbf{11{,}324 行}
+样本。此外，\verb|publish_date_text| 形如“03-07”的无年份文本按采集年份回填，无法解析者置为缺失并排除。
 
 \subsubsection{异常值检测与缩尾处理}
 采用 \textbf{IQR 法}（$>Q_3+1.5\,IQR$ 标记为统计异常）与\textbf{分位数法}（$>$P99 标记为 Top 1\%
@@ -604,7 +616,7 @@ $\rho=0.97$。这说明当一个视频能吸引某种互动时，其它互动也
   \item \textbf{搜索排名衰减}：排名 1–5 的视频播放中位数约 2{,}032，81–160 区间降至约 977，
   体现搜索位置效应。
   \item \textbf{规模–粘性四象限}：以播放量为传播规模、每万播放互动为粘性，四类视频占比约
-  27.2\%/22.8\%/22.9\%/27.1\%，说明“播放规模”与“用户粘性”是两个独立维度。
+  27.2\%、22.8\%、22.9\%、27.1\%，说明“播放规模”与“用户粘性”是两个独立维度。
   \item \textbf{标题关键词提升}：标题含“资料”使收藏中位数提升约 2.8 倍、播放约 1.49 倍；含“风险”
   则普遍低于基准，说明标题策略显著影响表现。
   \item \textbf{主题画像热力图}与\textbf{时间维度}（月度趋势、星期-小时热力图）进一步刻画主题差异
@@ -652,7 +664,7 @@ $\rho=0.97$。这说明当一个视频能吸引某种互动时，其它互动也
 
 \subsection{总览}
 本项目的分析建模分为三条线：\textbf{(1) 弹幕情感分析}（预训练深度模型）；
-\textbf{(2) 有监督学习实验}（回归 + 分类，严格对齐课程知识点与评估方法）；
+\textbf{(2) 有监督学习实验}（回归 + 分类）；
 \textbf{(3) 无监督挖掘}（KMeans 聚类与湖仓 Gold 挖掘表）。对应课程机器学习三要素 TEP：
 任务（Task）、经验（Experience，9{,}789 个有效视频 / 百万弹幕）、性能（Performance，下文各项 metric）。
 
@@ -675,13 +687,13 @@ $\rho=0.97$。这说明当一个视频能吸引某种互动时，其它互动也
 \end{figure}
 
 \subsection{有监督学习：实验设计与评估方法}
-为严格对应课程“模型评估”章节，所有有监督实验统一采用：\textbf{留出法}（70\% 训练 / 30\% 测试，
-分类用分层抽样）与 \textbf{5 折交叉验证}双重评估，固定 \verb|random_state=42| 保证可复现。回归
+所有有监督学习实验统一采用：\textbf{留出法}（70\% 训练 / 30\% 测试，
+分类用分层抽样）与 \textbf{5 折交叉验证}双重评估，固定 \verb|random_state=42| 。回归
 报告 $R^2$、RMSE、MAE；分类报告准确率、精确率、召回率、F1、AUC。实验代码见
 \verb|report/run_experiments.py|，基于 scikit-learn，可一键复跑。
 
 \subsection{任务一：回归——用互动指标预测播放量}
-\textbf{任务与特征。} 目标 $y=\log_1p(\text{播放量})$，特征为点赞、投币、收藏、评论、弹幕、转发的
+\textbf{任务与特征。} 目标 $y=\log_1p(\text{播放量}) = \log(1 + \text{播放量})$，特征为点赞、投币、收藏、评论、弹幕、转发的
 对数计数及标题长度、分 P 数。先用\textbf{方差膨胀系数（VIF）}诊断共线性：收藏 14.0、投币 13.6、
 点赞 11.9 均\textbf{超过 10}，存在严重多重共线性（与 \S4.4 相关性结论一致）。这正是课程引入
 \textbf{正则化回归}的动机——普通最小二乘在共线性下系数不稳定。
@@ -728,8 +740,8 @@ $R^2$（解释了约 95\% 的播放量方差）与较低的 RMSE/MAE 看，这�
 \caption{回归模型的系数解释与拟合诊断}\label{fig:regfig}
 \end{figure}
 
-\textbf{多重共线性的进一步处理。} 课程笔记 11.9 指出，面对共线性既可以“删变量”也可以“正则化”。
-为了用数据说明两条路线的差异，\verb|run_experiments.py| 在原四模型之外补充了\textbf{按 VIF 筛选后再回归}
+\textbf{多重共线性的进一步处理。} 在课上郑老师提到，面对共线性既可以“删变量”也可以“正则化”。
+为了用数据说明两条路线的差异，在四个经典的监督学习模型基础上补充了\textbf{按 VIF 筛选后再回归}
 与 \textbf{Elastic Net}（$L_1+L_2$）两个对照，结果见表~\ref{tab:multicol}。结论与课程预期一致：直接剔除
 VIF$>$10 的点赞、投币、收藏三个变量虽然消除了共线性，却把携带播放信息的关键互动量一并删掉，
 测试集 $R^2$ 从 \textbf{0.930 跌到 0.842}、RMSE 从 0.87 升到 1.30；而 Ridge、Lasso、Elastic Net 通过
@@ -784,7 +796,7 @@ KNN($k=15$) & 0.7913 & 0.6139 & 0.4441 & 0.5154 & 0.7966 & 0.5316 \\
 \end{tabular}
 \end{table}
 
-\textbf{结果与判读。} 随机森林全面领先：准确率 0.885、F1 0.756、\textbf{AUC 0.940}，交叉验证 F1 均值
+随机森林全面领先：准确率 0.885、F1 0.756、\textbf{AUC 0.940}，交叉验证 F1 均值
 0.770、标准差仅 0.021，是\textbf{一个区分能力强且稳定的好模型}。AUC 由高到低为
 随机森林 $>$ 决策树 $>$ KNN $>$ 逻辑回归 $>$ 朴素贝叶斯（图~\ref{fig:roc}）。几个值得讨论的现象：
 
@@ -792,7 +804,7 @@ KNN($k=15$) & 0.7913 & 0.6139 & 0.4441 & 0.5154 & 0.7966 & 0.5316 \\
   \item \textbf{逻辑回归}准确率尚可（0.78）但召回率仅 0.24——它倾向把样本判为多数类（普通视频），
   说明质量特征与播放是\emph{非线性}关系，线性边界不足。
   \item \textbf{朴素贝叶斯}准确率最低（0.36）、召回率却高达 0.96：它把大量视频判为高播放。原因正是
-  课程指出的局限——\textbf{条件独立假设被破坏}（点赞率、投币率、收藏率高度相关）且“率”特征严重
+  课上指出的局限——\textbf{条件独立假设被破坏}（点赞率、投币率、收藏率高度相关）且“率”特征严重
   偏态、不满足高斯假设，导致概率估计失真。这是一个反例，恰好印证了课程对朴素贝叶斯适用条件的论述。
   \item \textbf{随机森林/决策树}凭借非线性划分与对偏态特征的鲁棒性表现最好。特征重要性
   （图~\ref{fig:rf} 右）显示\textbf{收藏率、每万播放互动、评论率}是识别高播放视频的最强信号。
@@ -815,8 +827,8 @@ KNN($k=15$) & 0.7913 & 0.6139 & 0.4441 & 0.5154 & 0.7966 & 0.5316 \\
 
 \textbf{类别不平衡的再平衡尝试。} 高播放正类占比约 \textbf{25\%}，属于轻度不平衡。朴素贝叶斯把大量普通
 视频判为正类（召回 0.96、精确率仅 0.28）正是不平衡与条件独立假设被破坏的叠加结果。针对不平衡，
-课程提供的思路是\textbf{重加权}或\textbf{重采样}：本项目据此补充了 \verb|class_weight='balanced'|
-（按类频率反比加权）与 SMOTE 式少数类过采样两组对照。实验结果（表~\ref{tab:imb}）印证了课程的判断：
+可以采用的思路是\textbf{重加权}或\textbf{重采样}：因此补充了 \verb|class_weight='balanced'|
+（按类频率反比加权）与 SMOTE 式少数类过采样两组对照。实验结果（表~\ref{tab:imb}）印证了课上的结论：
 再平衡\textbf{以牺牲精确率换取召回率}——随机森林加 \verb|class_weight| 后召回率从 0.714 升到
 \textbf{0.824}、F1 从 0.756 升到 0.780，但精确率从 0.803 降到 0.740；对逻辑回归而言再平衡甚至把准确率
 压到 0.70。可见当业务目标是“尽量不漏掉潜力爆款”时再平衡有益，当目标是“减少误报”时则未必划算。这也
@@ -996,10 +1008,10 @@ KMeans 对离群点敏感，与课程对其优缺点的讨论一致。
 \end{tabular}
 \end{table}
 
-\textbf{选 $k$ 与聚类算法对比。} 固定 $k=4$ 并非主观指定，而是结合\textbf{肘部法}（簇内平方和的边际
+\textbf{选 $k$ 与聚类算法对比。} $k$ 需要结合\textbf{肘部法}（簇内平方和的边际
 收益递减，图~\ref{fig:ksel} 左）与\textbf{轮廓系数}（图~\ref{fig:ksel} 右）选出。需要客观承认，主聚类
 特征下的轮廓系数整体偏低（约 \textbf{0.39}），说明视频簇之间存在重叠、边界并不锐利，因此聚类结果更适合
-作为\textbf{内容画像}而非硬性分类。为验证这一判断，我们进一步用 DBSCAN 与层次聚类做对照
+作为\textbf{内容画像}而非硬性分类。为验证这一判断，我进一步用 DBSCAN 与层次聚类做对照
 （\verb|clustering_model_comparison.csv|）：\textbf{DBSCAN 在各 \texttt{eps} 下几乎把所有点并入同一个簇}
 （噪声比例仅 0.6\%--4\%），无法切分出多个密度簇；层次聚类（ward）的轮廓系数与 KMeans 接近且略低——
 三者一致表明，这批视频在对数互动特征上呈\textbf{连续谱}而非天然分群，要提升可分性需补充标题语义、
@@ -1157,7 +1169,7 @@ T7 & 450 & 1{,}344 & 751 & 模型 llama 本地 tool 部署 ai use \\
 预训练语言模型，更深的语义特征（句向量、BERT 微调）留作后续方向。
 
 \subsection{湖仓 Gold 层的可解释挖掘表}
-除上述 sklearn 实验外，湖仓在 Gold 层用 Spark MLlib 与规则进一步沉淀了可被 SQL/看板直接消费的
+除上述 sklearn 实验外，湖仓在 Gold 层用 Spark MLlib 与规则进一步制作了可被 SQL/看板直接消费的
 挖掘表：\textbf{热门评分 hot\_score}（播放/互动/弹幕/情感/搜索排名的百分位加权）、
 \textbf{潜力评分 potential\_score}（“互动质量排名高于曝光排名”的成长型视频）、
 \textbf{异常识别}（爆款、低播放高互动、高播放低互动、高弹幕负向情感等规则）、
@@ -1176,7 +1188,7 @@ T7 & 450 & 1{,}344 & 751 & 模型 llama 本地 tool 部署 ai use \\
 
 %================= 6 可视化 =================
 \section{结果可视化}
-主可视化在 Superset 完成：Superset 连接 Trino，Trino 查询 Iceberg Gold 表，看板直接面向数据仓库
+可视化分为两个部分，一部分在 Superset 完成：Superset 连接 Trino，Trino 查询 Iceberg Gold 表，看板直接面向数据仓库
 分析层，支持交互筛选与下钻。看板分为总览、内容表现、主题分析、UP 主分析、弹幕分析、情感分析、
 数据挖掘等模块（图~\ref{fig:dash1}、\ref{fig:dash2}）。
 
@@ -1220,85 +1232,28 @@ sns.boxplot(data=ml, x="cluster_label", y="hot_score")
 sns.countplot(data=ml, y="anomaly_label")
 \end{lstlisting}
 
-\subsubsection{为什么画相关性热力图与播放量分布图}
-第一张图选择 Spearman 相关性热力图，是因为播放、点赞、收藏、投币等指标都明显右偏，普通 Pearson
-相关容易受爆款视频影响，而 Spearman 秩相关更能反映单调关系。图~\ref{fig:sb-corr} 显示播放量与
-点赞、收藏、分享、总互动量之间相关性很高，说明这些指标携带的信息大量重叠，因此前文回归任务中需要
-关注多重共线性，并使用对数变换、正则化和随机森林等方法提升稳健性。
-
-\begin{figure}[H]\centering
-\includegraphics[width=0.66\textwidth]{figures/seaborn/fig1_corr_heatmap.png}
-\caption{视频互动指标 Spearman 相关性热力图}\label{fig:sb-corr}
-\end{figure}
-
-第二张图画播放量直方图，是为了直接展示 B 站 AI 主题视频的长尾结构。图~\ref{fig:sb-view} 左侧的
-原始播放量集中在低值区间，少数爆款拉出很长的右尾；右侧的 \(\log(1+x)\) 变换后分布更平滑，更适合作为
-回归、聚类和可视化坐标。因此这张图解释了为什么本报告没有直接用原始播放量建模，而是大量使用对数指标。
-
-\begin{figure}[H]\centering
-\includegraphics[width=0.95\textwidth]{figures/seaborn/fig2_view_distribution.png}
-\caption{播放量偏态分布与对数变换效果对比}\label{fig:sb-view}
-\end{figure}
-
-\subsubsection{为什么画聚类散点图与热度箱线图}
-第三类图用于解释 KMeans 聚类是否有业务含义。图~\ref{fig:sb-cluster} 左侧把对数播放量、每万播放互动数、
-聚类标签和热度分放在同一张散点图中，可以看出“高播放头部内容”和“低播放高互动内容”并不是同一类视频；
-这正好支撑前文“头部爆款”和“潜力视频”应分开分析的结论。右侧箱线图比较不同聚类簇的
-\verb|hot_score| 分布，保留每个样本散点，是为了同时看到总体中位数和离群视频，避免只用均值掩盖差异。
-
-\begin{figure}[H]\centering
-\begin{subfigure}{0.52\textwidth}\centering
-\includegraphics[width=\textwidth]{figures/seaborn/fig3_scatter_view_interaction.png}
-\caption{播放量与每万播放互动数}\end{subfigure}\hfill
-\begin{subfigure}{0.44\textwidth}\centering
-\includegraphics[width=\textwidth]{figures/seaborn/fig4_box_hotscore_cluster.png}
-\caption{不同聚类簇热度分布}\end{subfigure}
-\caption{聚类结构与综合热度差异的 Seaborn 可视化}\label{fig:sb-cluster}
-\end{figure}
-
-\subsubsection{为什么画异常类型图与潜力分图}
-异常类型计数图（图~\ref{fig:sb-anomaly} 左）用于回答规则挖掘到底抓到了哪些样本：除常规视频外，
-“高播放低互动”“低播放高互动”“综合热视频”都有命中，说明数据中确实存在曝光与互动不匹配的内容。
-潜力分散点图（图~\ref{fig:sb-anomaly} 右）进一步把 \verb|hot_score| 和 \verb|potential_score|
-放在同一坐标系中，虚线以上代表潜力分高于当前热度，更适合被解释为“曝光不足但互动质量较高”的候选视频。
-这两张图的作用，是把前文的异常识别规则从表格结果转化为可视化证据。
-
-\begin{figure}[H]\centering
-\begin{subfigure}{0.42\textwidth}\centering
-\includegraphics[width=\textwidth]{figures/seaborn/fig5_anomaly_count.png}
-\caption{异常类型命中数量}\end{subfigure}\hfill
-\begin{subfigure}{0.54\textwidth}\centering
-\includegraphics[width=\textwidth]{figures/seaborn/fig8_hot_vs_potential.png}
-\caption{热度分与潜力分关系}\end{subfigure}
-\caption{异常识别与潜力视频发现的 Seaborn 可视化}\label{fig:sb-anomaly}
-\end{figure}
-
-\subsubsection{为什么画弹幕长度与进度分布图}
-最后补充弹幕侧的分布图，是因为弹幕不是普通评论，而是短文本、强时间绑定的互动事件。图~\ref{fig:sb-danmaku}
-左侧显示弹幕文本长度以短句为主，说明情感分析时需要适应短文本语义；右侧显示弹幕在视频进度上的分布，
-可以观察用户注意力和互动峰值。它解释了为什么本项目把弹幕作为独立事实表处理，而不是简单并入视频指标表。
-
-\begin{figure}[H]\centering
-\includegraphics[width=0.95\textwidth]{figures/seaborn/fig7_danmaku.png}
-\caption{弹幕事件文本长度与时间进度分布}\label{fig:sb-danmaku}
-\end{figure}
-
-综合来看，Superset 回答“结果如何展示给用户”，Seaborn 回答“为什么这些结果可信、变量之间是什么关系”。
-两者结合后，报告中的可视化不只停留在看板截图，而是同时覆盖了描述统计、建模解释和业务发现三个层次。
-
-%================= 与同类模板报告对比 =================
 \section{与同类课程报告的对比与改进}
-课程提供的优秀作业模板《哔哩哔哩美食圈数据浅析》（2020 年）是一份完成度很高的同类报告，它同样以
+很不巧我的数科导项目和郑老师给的优秀作业样例《哔哩哔哩美食圈数据浅析》（2020 年）撞了。它同样以
 B 站为对象、同样遵循“数据获取—存储—预处理—建模”的工作流，并用 VIF 诊断共线性、用岭回归预测播放量。
-本节以它为参照系，说明本报告在数据科学完整链路上的改进与扩展，并非否定模板，而是希望在同一选题脉络下
-把课程后半程（模型评估、分类、聚类、文本挖掘、可解释性）的知识点也落到实处。总体差异见表~\ref{tab:cmp}。
+因此我站在优秀作业的基础上进一步探索。本节以它为参照系，说明我的报告在数据科学完整链路上的改进与扩展。
 
-\begin{table}[H]\centering\small
-\caption{本报告与《美食圈》模板报告在数据科学全流程上的对比}\label{tab:cmp}
-\begin{tabularx}{\textwidth}{l Y Y}
+{\small
+\begin{xltabular}{\textwidth}{l Y Y}
+\caption{本报告与《美食圈》模板报告在数据科学全流程上的对比}\label{tab:cmp}\\
 \toprule
 环节 & 《美食圈》模板（2020） & 本报告 \\
 \midrule
+\endfirsthead
+\multicolumn{3}{l}{\small\itshape （续）表~\thetable\quad 本报告与《美食圈》模板报告的对比}\\
+\toprule
+环节 & 《美食圈》模板（2020） & 本报告 \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\small\itshape 续下页\dots}\\
+\endfoot
+\bottomrule
+\endlastfoot
 研究对象与规模 & 美食圈单频道、按“热度排序”取前 301 页，约 \textbf{6{,}000} 条视频、单一排序视角 &
 AI 主题 \textbf{62} 个分层关键词 $\times$ \textbf{5} 种排序模式，\textbf{42{,}135} 命中 /
 \textbf{9{,}842} 去重视频 / 约 \textbf{327 万}弹幕 \\
@@ -1318,11 +1273,10 @@ $\log1p$ 变换、Cramér's V 等 \\
 中文 RoBERTa \textbf{弹幕情感分析} \\
 可解释性 & 给出回归系数 & 随机森林特征重要性、岭迹/Lasso 系数路径，并把评分翻译为运营语言 \\
 可视化 & 静态 matplotlib 图 & Superset 交互看板 + Seaborn 探索性静态图，覆盖描述统计与建模解释 \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\end{xltabular}
+}
 
-\subsection{改进的实质：从“描述性分析”走向“预测性分析”}
+\subsection{从“描述性分析”走向“预测性分析”}
 课程把数据分析分为描述性、预测性与规范性三个层次。模板报告主要停留在\textbf{描述性分析}（统计分布、
 相关系数）并辅以一个岭回归模型；本报告在保留完整描述性分析的同时，系统补齐了\textbf{预测性分析}：
 不仅预测播放量（回归），还预测“一个视频会不会成为高播放视频”（分类），并通过潜力评分、异常识别给出
@@ -1440,7 +1394,7 @@ AUC 达 0.86），但更深的语义表示（中文句向量、BERT 微调）受
 %================= 8 不足 =================
 \section{不足与展望}
 \begin{itemize}
-  \item 数据为\textbf{单时点快照}，无法刻画播放量随时间的增长曲线；后续可定时采集做时间序列与
+  \item 目前数据无法刻画播放量随时间的增长曲线；后续可定时采集做时间序列与
   因果（课程 Pearl 三层）分析。
   \item 高播放视频识别仍依赖\textbf{互动衍生特征}，若引入封面图像、标题语义嵌入、UP 主历史等
   内容侧特征，可向“发布即预测”靠近。
@@ -1454,15 +1408,10 @@ AUC 达 0.86），但更深的语义表示（中文句向量、BERT 微调）受
   \item 爬虫框架：\verb|bilibili-scrapper/|（search/detail/danmaku 三阶段，断点续爬）。
   \item 湖仓 ETL 与 ML：\verb|jobs/spark/01_bronze...05_ml_mining.py|。
   \item 弹幕情感：\verb|jobs/spark/03_danmaku_sentiment.py|（RoBERTa）。
-  \item \textbf{本报告监督学习实验}：\verb|数据科学导论报告/report/run_experiments.py|，
-  依赖 scikit-learn，运行后在 \verb|figures/| 生成全部图表、在同目录生成
-  \verb|metrics.json| 与各指标 CSV，结果可一键复现；新增增强实验还会输出五类补充 CSV，用于复查
-  多重共线性、类别不平衡、聚类可分性、集成模型和文本特征增量。
-  \item \textbf{文本特征分析}：\verb|数据科学导论报告/report/text_analysis.py|，依赖
-  scikit-learn、jieba、wordcloud，读取 \verb|data/videos.csv| 文本字段并复用 Gold 层情感，输出
-  \verb|text_input_comparison.csv|、\verb|text_model_comparison.csv|、\verb|text_topic_lda.csv|、
-  \verb|title_keyword_lift.csv|、\verb|text_cluster_vs_interaction.csv| 及 \verb|figures/text/| 下的
-  全部图（TF--IDF / LDA 主题 / 判别词 / 词云 / 文本聚类交叉表），可一键复现。
+  \item \textbf{本报告监督学习实验}：\verb|数据科学导论报告/report/run_experiments.py|，依赖
+  scikit-learn，运行后生成全部图表与指标，结果可一键复现。
+  \item \textbf{文本特征分析}：\verb|text_analysis.py|，基于 scikit-learn、jieba、wordcloud，
+  输出 TF--IDF、LDA 主题、判别词、词云与文本聚类等结果，可一键复现。
 \end{itemize}
 
 \begin{lstlisting}[language=Python,caption={监督学习实验核心流程（节选）},label={lst:ml}]

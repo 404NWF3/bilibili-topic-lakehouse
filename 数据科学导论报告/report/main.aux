@@ -1,0 +1,180 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand*\HyPL@Entry[1]{}
+\HyPL@Entry{0<</S/D>>}
+\HyPL@Entry{1<</S/D>>}
+\@writefile{toc}{\contentsline {section}{摘要}{1}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {1}研究背景与选题意义}{4}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}数据采集：对象、技术与反爬}{4}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}爬取对象与三层数据结构}{4}{subsection.2.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces 爬取的三层数据结构}}{4}{table.caption.3}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{tab:layers}{{1}{4}{爬取的三层数据结构}{table.caption.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}反爬挑战之一：SPA 单页应用与动态渲染}{4}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}爬虫方案的演进与实证}{5}{subsection.2.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces 爬虫方案的演进路径与最终 “Playwright + API” 两阶段架构}}{5}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:crawler-arch}{{1}{5}{爬虫方案的演进路径与最终 “Playwright + API” 两阶段架构}{figure.caption.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces 搜索结果页与 URL 规律分析}}{6}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:hwsearch}{{2}{6}{搜索结果页与 URL 规律分析}{figure.caption.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces requests+BS4 翻页失效及其 SPA 根因}}{6}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:hwbs4}{{3}{6}{requests+BS4 翻页失效及其 SPA 根因}{figure.caption.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Playwright 两阶段抓取的运行结果}}{7}{figure.caption.7}\protected@file@percent }
+\newlabel{fig:hwpw}{{4}{7}{Playwright 两阶段抓取的运行结果}{figure.caption.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}DOM 解析：Playwright 驱动 Chromium}{7}{subsection.2.4}\protected@file@percent }
+\newlabel{lst:dom}{{1}{7}{Playwright + DOM 解析（节选自 search.py）}{lstlisting.1}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Playwright + DOM 解析（节选自 search.py）}}{7}{lstlisting.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5}API 的发现与复用}{7}{subsection.2.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.6}为什么要在五种模式下爬取}{8}{subsection.2.6}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces 五种搜索模式与 URL 参数}}{8}{table.caption.8}\protected@file@percent }
+\newlabel{tab:modes}{{2}{8}{五种搜索模式与 URL 参数}{table.caption.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.7}反爬机制与合规应对}{8}{subsection.2.7}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces 遇到的反爬/稳定性问题与应对}}{9}{table.caption.9}\protected@file@percent }
+\newlabel{tab:anti}{{3}{9}{遇到的反爬/稳定性问题与应对}{table.caption.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.8}采集规模}{9}{subsection.2.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}数据存储：从课程数据库到数据湖仓}{9}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}为什么不用单一数据库}{9}{subsection.3.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces 课程单库方案与本项目湖仓方案对比}}{10}{table.caption.10}\protected@file@percent }
+\newlabel{tab:dwcmp}{{4}{10}{课程单库方案与本项目湖仓方案对比}{table.caption.10}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Bronze / Silver / Gold 三层与星座模型}{10}{subsection.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Gold 星座模型与弹幕事实表 ER 关系}}{11}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:golder}{{5}{11}{Gold 星座模型与弹幕事实表 ER 关系}{figure.caption.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}技术栈与数据流}{11}{subsection.3.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces 数据工程架构图}}{12}{figure.caption.12}\protected@file@percent }
+\newlabel{fig:dwstructure}{{6}{12}{数据工程架构图}{figure.caption.12}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces 湖仓落地证据：数据确已进入各层并可查询}}{12}{figure.caption.13}\protected@file@percent }
+\newlabel{fig:lake}{{7}{12}{湖仓落地证据：数据确已进入各层并可查询}{figure.caption.13}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Python 如何与数据仓库交互}{12}{subsection.3.4}\protected@file@percent }
+\newlabel{lst:trino}{{2}{12}{Python 通过 Trino DBAPI 查询 Gold 表}{lstlisting.2}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2}{\ignorespaces Python 通过 Trino DBAPI 查询 Gold 表}}{12}{lstlisting.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}数据预处理}{13}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}为什么需要预处理}{13}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}主要预处理步骤}{13}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}离群值、分布与对数变换的效果}{13}{subsection.4.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces 播放量原始分布（右偏长尾）与 log1p 变换后分布（近似对称）}}{14}{figure.caption.14}\protected@file@percent }
+\newlabel{fig:dist}{{8}{14}{播放量原始分布（右偏长尾）与 log1p 变换后分布（近似对称）}{figure.caption.14}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces 各计数指标 log1p 后的箱线图}}{14}{figure.caption.15}\protected@file@percent }
+\newlabel{fig:box}{{9}{14}{各计数指标 log1p 后的箱线图}{figure.caption.15}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}相关性分析}{14}{subsection.4.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces 互动指标 Spearman 相关系数矩阵}}{15}{figure.caption.16}\protected@file@percent }
+\newlabel{fig:corr}{{10}{15}{互动指标 Spearman 相关系数矩阵}{figure.caption.16}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}标准化}{15}{subsection.4.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}预处理与探索性可视化的完整实证}{15}{subsection.4.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.6.1}基本统计特征}{15}{subsubsection.4.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.6.2}缺失值的分层处理}{16}{subsubsection.4.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.6.3}异常值检测与缩尾处理}{16}{subsubsection.4.6.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces 原始值与 P99 缩尾值盒形图对比（课程预处理作业）}}{17}{figure.caption.17}\protected@file@percent }
+\newlabel{fig:hwbox}{{11}{17}{原始值与 P99 缩尾值盒形图对比（课程预处理作业）}{figure.caption.17}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.6.4}数据编码与标准化}{17}{subsubsection.4.6.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.6.5}分类比例与变量关系强度}{17}{subsubsection.4.6.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces 分类比例：主题、搜索排序与播放量级分布（课程预处理作业）}}{17}{figure.caption.18}\protected@file@percent }
+\newlabel{fig:hwcat}{{12}{17}{分类比例：主题、搜索排序与播放量级分布（课程预处理作业）}{figure.caption.18}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {13}{\ignorespaces 两类变量的关系强度分析（课程预处理作业）}}{18}{figure.caption.19}\protected@file@percent }
+\newlabel{fig:hwrel}{{13}{18}{两类变量的关系强度分析（课程预处理作业）}{figure.caption.19}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.6.6}进阶探索性可视化}{18}{subsubsection.4.6.6}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {14}{\ignorespaces 平台注意力结构的进阶可视化（课程预处理作业）}}{19}{figure.caption.20}\protected@file@percent }
+\newlabel{fig:hwadv1}{{14}{19}{平台注意力结构的进阶可视化（课程预处理作业）}{figure.caption.20}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {15}{\ignorespaces 互动结构、主题与时间维度的探索性可视化（课程预处理作业）}}{19}{figure.caption.21}\protected@file@percent }
+\newlabel{fig:hwadv2}{{15}{19}{互动结构、主题与时间维度的探索性可视化（课程预处理作业）}{figure.caption.21}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}数据挖掘与机器学习}{20}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}总览}{20}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}弹幕情感分析：中文 RoBERTa}{20}{subsection.5.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {16}{\ignorespaces 弹幕情感分析的运行与结果}}{20}{figure.caption.22}\protected@file@percent }
+\newlabel{fig:sent}{{16}{20}{弹幕情感分析的运行与结果}{figure.caption.22}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}有监督学习：实验设计与评估方法}{20}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}任务一：回归——用互动指标预测播放量}{20}{subsection.5.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces 回归模型在测试集与 5 折交叉验证上的表现（目标为 log1p 播放量）}}{21}{table.caption.23}\protected@file@percent }
+\newlabel{tab:reg}{{5}{21}{回归模型在测试集与 5 折交叉验证上的表现（目标为 log1p 播放量）}{table.caption.23}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {17}{\ignorespaces 岭迹图：系数随正则强度 $\alpha $ 的变化}}{21}{figure.caption.24}\protected@file@percent }
+\newlabel{fig:ridge}{{17}{21}{岭迹图：系数随正则强度 $\alpha $ 的变化}{figure.caption.24}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {18}{\ignorespaces 回归模型的系数解释与拟合诊断}}{22}{figure.caption.25}\protected@file@percent }
+\newlabel{fig:regfig}{{18}{22}{回归模型的系数解释与拟合诊断}{figure.caption.25}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces 多重共线性的两条处理路线对比（目标为 log1p 播放量，测试集 / 5 折交叉验证）}}{22}{table.caption.26}\protected@file@percent }
+\newlabel{tab:multicol}{{6}{22}{多重共线性的两条处理路线对比（目标为 log1p 播放量，测试集 / 5 折交叉验证）}{table.caption.26}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {19}{\ignorespaces Lasso 系数路径：随 $L_1$ 正则强度增大，冗余特征系数依次被压缩为 0}}{23}{figure.caption.27}\protected@file@percent }
+\newlabel{fig:lasso}{{19}{23}{Lasso 系数路径：随 $L_1$ 正则强度增大，冗余特征系数依次被压缩为 0}{figure.caption.27}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}任务二：分类——识别“高播放”视频}{23}{subsection.5.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces 分类模型在测试集与 5 折交叉验证上的表现（正类=高播放）}}{23}{table.caption.28}\protected@file@percent }
+\newlabel{tab:clf}{{7}{23}{分类模型在测试集与 5 折交叉验证上的表现（正类=高播放）}{table.caption.28}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {20}{\ignorespaces 五个分类模型的 ROC 曲线（高播放视频识别）}}{24}{figure.caption.29}\protected@file@percent }
+\newlabel{fig:roc}{{20}{24}{五个分类模型的 ROC 曲线（高播放视频识别）}{figure.caption.29}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {21}{\ignorespaces 最优分类模型的混淆矩阵与特征重要性}}{24}{figure.caption.30}\protected@file@percent }
+\newlabel{fig:rf}{{21}{24}{最优分类模型的混淆矩阵与特征重要性}{figure.caption.30}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces 类别不平衡的再平衡策略对比（正类=高播放，测试集）}}{25}{table.caption.31}\protected@file@percent }
+\newlabel{tab:imb}{{8}{25}{类别不平衡的再平衡策略对比（正类=高播放，测试集）}{table.caption.31}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces 从单棵决策树到集成方法的对比（正类=高播放，测试集）}}{25}{table.caption.32}\protected@file@percent }
+\newlabel{tab:ensemble}{{9}{25}{从单棵决策树到集成方法的对比（正类=高播放，测试集）}{table.caption.32}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.6}模型稳健性：K 折交叉验证与灵敏度分析}{26}{subsection.5.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.6.1}K 折交叉验证}{26}{subsubsection.5.6.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {10}{\ignorespaces 不同折数 K 折交叉验证（均值 $\pm $ 标准差）}}{26}{table.caption.33}\protected@file@percent }
+\newlabel{tab:cvk}{{10}{26}{不同折数 K 折交叉验证（均值 $\pm $ 标准差）}{table.caption.33}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {22}{\ignorespaces 10 折逐折得分箱线图（左：回归 $R^2$；右：分类 AUC，绿色三角为均值）}}{27}{figure.caption.34}\protected@file@percent }
+\newlabel{fig:cvbox}{{22}{27}{10 折逐折得分箱线图（左：回归 $R^2$；右：分类 AUC，绿色三角为均值）}{figure.caption.34}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.6.2}超参数灵敏度分析}{27}{subsubsection.5.6.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {23}{\ignorespaces 四个超参数的验证曲线（灵敏度分析）}}{28}{figure.caption.35}\protected@file@percent }
+\newlabel{fig:sens}{{23}{28}{四个超参数的验证曲线（灵敏度分析）}{figure.caption.35}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.6.3}决策阈值灵敏度}{28}{subsubsection.5.6.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {11}{\ignorespaces 决策阈值（正类分位数）灵敏度（随机森林，测试集）}}{28}{table.caption.36}\protected@file@percent }
+\newlabel{tab:thr}{{11}{28}{决策阈值（正类分位数）灵敏度（随机森林，测试集）}{table.caption.36}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {24}{\ignorespaces 决策阈值灵敏度：AUC 稳定而 F1/召回率随正类变稀有而下降}}{29}{figure.caption.37}\protected@file@percent }
+\newlabel{fig:thr}{{24}{29}{决策阈值灵敏度：AUC 稳定而 F1/召回率随正类变稀有而下降}{figure.caption.37}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.7}任务三：无监督——KMeans 视频聚类}{29}{subsection.5.7}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {25}{\ignorespaces KMeans 选 $k$：肘部法（左）与轮廓系数（右）}}{29}{figure.caption.38}\protected@file@percent }
+\newlabel{fig:ksel}{{25}{29}{KMeans 选 $k$：肘部法（左）与轮廓系数（右）}{figure.caption.38}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {26}{\ignorespaces KMeans 视频聚类（$k=4$，PCA 二维投影）}}{30}{figure.caption.39}\protected@file@percent }
+\newlabel{fig:kmeans}{{26}{30}{KMeans 视频聚类（$k=4$，PCA 二维投影）}{figure.caption.39}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {12}{\ignorespaces 四个视频簇的画像（中位数）}}{30}{table.caption.40}\protected@file@percent }
+\newlabel{tab:cluster}{{12}{30}{四个视频簇的画像（中位数）}{table.caption.40}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.8}文本特征分析：标题与简介能告诉我们什么}{30}{subsection.5.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.8.1}中文预处理与五类文本特征表示}{31}{subsubsection.5.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.8.2}文本特征对“高播放”的预测力}{31}{subsubsection.5.8.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {13}{\ignorespaces 不同文本特征表示对“高播放”识别的贡献（逻辑回归，测试集 / 5 折 AUC）}}{31}{table.caption.41}\protected@file@percent }
+\newlabel{tab:textinput}{{13}{31}{不同文本特征表示对“高播放”识别的贡献（逻辑回归，测试集 / 5 折 AUC）}{table.caption.41}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.8.3}三种文本分类器对比}{32}{subsubsection.5.8.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {14}{\ignorespaces 字符 TF--IDF 下三种分类器对比（正类=高播放，测试集）}}{32}{table.caption.42}\protected@file@percent }
+\newlabel{tab:textalgo}{{14}{32}{字符 TF--IDF 下三种分类器对比（正类=高播放，测试集）}{table.caption.42}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {27}{\ignorespaces 字符 TF--IDF 下三种文本分类器的 ROC 曲线}}{32}{figure.caption.43}\protected@file@percent }
+\newlabel{fig:textroc}{{27}{32}{字符 TF--IDF 下三种文本分类器的 ROC 曲线}{figure.caption.43}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.8.4}LDA 主题模型与主题热度画像}{32}{subsubsection.5.8.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {15}{\ignorespaces LDA 文本主题画像（按播放中位数排序）}}{33}{table.caption.44}\protected@file@percent }
+\newlabel{tab:lda}{{15}{33}{LDA 文本主题画像（按播放中位数排序）}{table.caption.44}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {28}{\ignorespaces LDA 文本主题的播放热度画像}}{33}{figure.caption.45}\protected@file@percent }
+\newlabel{fig:lda}{{28}{33}{LDA 文本主题的播放热度画像}{figure.caption.45}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.8.5}标题营销话术的“提升度”与判别词}{33}{subsubsection.5.8.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {16}{\ignorespaces 标题营销话术对播放/收藏的提升度（含该词 / 不含该词，中位数倍数）}}{34}{table.caption.46}\protected@file@percent }
+\newlabel{tab:lift}{{16}{34}{标题营销话术对播放/收藏的提升度（含该词 / 不含该词，中位数倍数）}{table.caption.46}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {29}{\ignorespaces 文本判别词与词云：哪些措辞与“火”相关}}{34}{figure.caption.47}\protected@file@percent }
+\newlabel{fig:textterms}{{29}{34}{文本判别词与词云：哪些措辞与“火”相关}{figure.caption.47}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.8.6}文本主题簇 vs 互动行为簇}{34}{subsubsection.5.8.6}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {30}{\ignorespaces 文本主题簇 $\times $ 互动行为簇（行归一化占比）}}{35}{figure.caption.48}\protected@file@percent }
+\newlabel{fig:textcross}{{30}{35}{文本主题簇 $\times $ 互动行为簇（行归一化占比）}{figure.caption.48}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.9}湖仓 Gold 层的可解释挖掘表}{35}{subsection.5.9}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {31}{\ignorespaces Gold 层数据挖掘的运行与产出}}{35}{figure.caption.49}\protected@file@percent }
+\newlabel{fig:mining}{{31}{35}{Gold 层数据挖掘的运行与产出}{figure.caption.49}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}结果可视化}{36}{section.6}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {32}{\ignorespaces Superset 看板：总览与内容表现}}{36}{figure.caption.50}\protected@file@percent }
+\newlabel{fig:dash1}{{32}{36}{Superset 看板：总览与内容表现}{figure.caption.50}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {33}{\ignorespaces Superset 看板：主题、弹幕与挖掘}}{36}{figure.caption.51}\protected@file@percent }
+\newlabel{fig:dash2}{{33}{36}{Superset 看板：主题、弹幕与挖掘}{figure.caption.51}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Python Seaborn 补充可视化}{36}{subsection.6.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3}{\ignorespaces Seaborn 可视化脚本的核心接口}}{36}{lstlisting.3}\protected@file@percent }
+\gdef \LT@i {\LT@entry 
+    {5}{85.77559pt}\LT@entry 
+    {1}{187.57971pt}\LT@entry 
+    {1}{187.57971pt}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}与同类课程报告的对比与改进}{37}{section.7}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {17}{\ignorespaces 本报告与《美食圈》模板报告在数据科学全流程上的对比}}{37}{table.17}\protected@file@percent }
+\newlabel{tab:cmp}{{17}{37}{本报告与《美食圈》模板报告在数据科学全流程上的对比}{table.17}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}从“描述性分析”走向“预测性分析”}{38}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}方法论层面的三点关键改进}{38}{subsection.7.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}结论与分析}{39}{section.8}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {34}{\ignorespaces 播放量长尾分布及对数变换后的形态}}{39}{figure.caption.52}\protected@file@percent }
+\newlabel{fig:conclusion-view}{{34}{39}{播放量长尾分布及对数变换后的形态}{figure.caption.52}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {35}{\ignorespaces 模型解释性：互动质量特征与正则化系数变化}}{40}{figure.caption.53}\protected@file@percent }
+\newlabel{fig:conclusion-importance}{{35}{40}{模型解释性：互动质量特征与正则化系数变化}{figure.caption.53}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {36}{\ignorespaces 高播放阈值变化下的分类指标敏感性}}{41}{figure.caption.54}\protected@file@percent }
+\newlabel{fig:conclusion-threshold}{{36}{41}{高播放阈值变化下的分类指标敏感性}{figure.caption.54}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {9}不足与展望}{42}{section.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {A}关键代码与复现说明}{42}{appendix.A}\protected@file@percent }
+\newlabel{lst:ml}{{4}{42}{监督学习实验核心流程（节选）}{lstlisting.4}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {4}{\ignorespaces 监督学习实验核心流程（节选）}}{42}{lstlisting.4}\protected@file@percent }
+\gdef \@abspage@last{43}
