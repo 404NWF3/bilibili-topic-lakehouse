@@ -51,8 +51,8 @@
       "recall": 0.2439,
       "f1": 0.3605,
       "auc": 0.7868,
-      "f1_cv_mean": 0.3538,
-      "f1_cv_std": 0.0307
+      "f1_cv_mean": 0.3539,
+      "f1_cv_std": 0.0308
     },
     {
       "model": "KNN(k=15)",
@@ -60,7 +60,7 @@
       "precision": 0.6139,
       "recall": 0.4441,
       "f1": 0.5154,
-      "auc": 0.7968,
+      "auc": 0.7966,
       "f1_cv_mean": 0.5316,
       "f1_cv_std": 0.0283
     },
@@ -86,13 +86,13 @@
     },
     {
       "model": "随机森林",
-      "accuracy": 0.8853,
-      "precision": 0.8049,
+      "accuracy": 0.8846,
+      "precision": 0.8025,
       "recall": 0.7139,
-      "f1": 0.7567,
-      "auc": 0.9398,
-      "f1_cv_mean": 0.7692,
-      "f1_cv_std": 0.0218
+      "f1": 0.7556,
+      "auc": 0.9397,
+      "f1_cv_mean": 0.77,
+      "f1_cv_std": 0.0211
     }
   ],
   "best_classifier": "随机森林",
@@ -127,15 +127,15 @@
   "cv_kfold_classification": [
     {
       "model": "逻辑回归",
-      "k3": "0.7871±0.0091",
-      "k5": "0.7875±0.0071",
+      "k3": "0.7870±0.0091",
+      "k5": "0.7874±0.0071",
       "k10": "0.7877±0.0139"
     },
     {
       "model": "KNN",
-      "k3": "0.8009±0.0120",
-      "k5": "0.8068±0.0098",
-      "k10": "0.8081±0.0177"
+      "k3": "0.8008±0.0120",
+      "k5": "0.8068±0.0099",
+      "k10": "0.8081±0.0178"
     },
     {
       "model": "决策树",
@@ -151,8 +151,8 @@
     },
     {
       "model": "随机森林",
-      "k3": "0.9431±0.0059",
-      "k5": "0.9454±0.0058",
+      "k3": "0.9432±0.0059",
+      "k5": "0.9454±0.0057",
       "k10": "0.9456±0.0074"
     }
   ],
@@ -160,47 +160,358 @@
     {
       "quantile": 0.7,
       "positive_ratio": 0.3,
-      "accuracy": 0.8829,
-      "precision": 0.8447,
-      "recall": 0.7469,
-      "f1": 0.7928,
-      "auc": 0.948
+      "accuracy": 0.8853,
+      "precision": 0.8487,
+      "recall": 0.7514,
+      "f1": 0.7971,
+      "auc": 0.9481
     },
     {
       "quantile": 0.75,
       "positive_ratio": 0.2501,
-      "accuracy": 0.8853,
-      "precision": 0.8049,
+      "accuracy": 0.8846,
+      "precision": 0.8025,
       "recall": 0.7139,
-      "f1": 0.7567,
-      "auc": 0.9398
+      "f1": 0.7556,
+      "auc": 0.9397
     },
     {
       "quantile": 0.8,
       "positive_ratio": 0.2,
-      "accuracy": 0.8999,
-      "precision": 0.7913,
-      "recall": 0.678,
-      "f1": 0.7303,
-      "auc": 0.9457
+      "accuracy": 0.8996,
+      "precision": 0.7908,
+      "recall": 0.6763,
+      "f1": 0.7291,
+      "auc": 0.9453
     },
     {
       "quantile": 0.85,
       "positive_ratio": 0.1501,
-      "accuracy": 0.8975,
-      "precision": 0.7244,
+      "accuracy": 0.8972,
+      "precision": 0.722,
       "recall": 0.5125,
-      "f1": 0.6003,
-      "auc": 0.935
+      "f1": 0.5995,
+      "auc": 0.9352
     },
     {
       "quantile": 0.9,
       "positive_ratio": 0.1,
-      "accuracy": 0.9248,
-      "precision": 0.7062,
-      "recall": 0.4252,
-      "f1": 0.5308,
-      "auc": 0.9453
+      "accuracy": 0.9254,
+      "precision": 0.7072,
+      "recall": 0.4354,
+      "f1": 0.5389,
+      "auc": 0.9454
+    }
+  ],
+  "multicollinearity_protocol": [
+    {
+      "model": "线性回归(全特征)",
+      "features": "log_like_count,log_coin_count,log_favorite_count,log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",
+      "R2_test": 0.9298,
+      "RMSE_test": 0.868,
+      "MAE_test": 0.6397,
+      "R2_cv_mean": 0.9306,
+      "R2_cv_std": 0.0013
+    },
+    {
+      "model": "线性回归(VIF<=10)",
+      "features": "log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",
+      "R2_test": 0.8421,
+      "RMSE_test": 1.3016,
+      "MAE_test": 0.9234,
+      "R2_cv_mean": 0.837,
+      "R2_cv_std": 0.0065
+    },
+    {
+      "model": "Ridge(L2)",
+      "features": "log_like_count,log_coin_count,log_favorite_count,log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",
+      "R2_test": 0.9298,
+      "RMSE_test": 0.868,
+      "MAE_test": 0.6397,
+      "R2_cv_mean": 0.9306,
+      "R2_cv_std": 0.0013
+    },
+    {
+      "model": "Lasso(L1)",
+      "features": "log_like_count,log_coin_count,log_favorite_count,log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",
+      "R2_test": 0.9299,
+      "RMSE_test": 0.8674,
+      "MAE_test": 0.6401,
+      "R2_cv_mean": 0.9298,
+      "R2_cv_std": 0.0016
+    },
+    {
+      "model": "Elastic Net",
+      "features": "log_like_count,log_coin_count,log_favorite_count,log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",
+      "R2_test": 0.9299,
+      "RMSE_test": 0.867,
+      "MAE_test": 0.6397,
+      "R2_cv_mean": 0.93,
+      "R2_cv_std": 0.0015
+    }
+  ],
+  "imbalance_strategy_metrics": [
+    {
+      "model": "随机森林(基线)",
+      "accuracy": 0.8846,
+      "precision": 0.8025,
+      "recall": 0.7139,
+      "f1": 0.7556,
+      "auc": 0.9397
+    },
+    {
+      "model": "逻辑回归(class_weight)",
+      "accuracy": 0.6959,
+      "precision": 0.4376,
+      "recall": 0.7602,
+      "f1": 0.5555,
+      "auc": 0.7832
+    },
+    {
+      "model": "随机森林(class_weight)",
+      "accuracy": 0.8836,
+      "precision": 0.7396,
+      "recall": 0.8243,
+      "f1": 0.7796,
+      "auc": 0.9411
+    },
+    {
+      "model": "逻辑回归(SMOTE)",
+      "accuracy": 0.6966,
+      "precision": 0.4385,
+      "recall": 0.7629,
+      "f1": 0.5569,
+      "auc": 0.7871
+    },
+    {
+      "model": "随机森林(SMOTE)",
+      "accuracy": 0.8723,
+      "precision": 0.7051,
+      "recall": 0.8406,
+      "f1": 0.7669,
+      "auc": 0.9381
+    }
+  ],
+  "clustering_model_comparison": [
+    {
+      "model": "KMeans(k=2)",
+      "clusters": 2,
+      "noise_ratio": 0.0,
+      "silhouette": 0.9596,
+      "calinski_harabasz": 2455.27,
+      "davies_bouldin": 0.3723
+    },
+    {
+      "model": "层次聚类(k=2)",
+      "clusters": 2,
+      "noise_ratio": 0.0,
+      "silhouette": 0.9596,
+      "calinski_harabasz": 2455.27,
+      "davies_bouldin": 0.3723
+    },
+    {
+      "model": "KMeans(k=3)",
+      "clusters": 3,
+      "noise_ratio": 0.0,
+      "silhouette": 0.5073,
+      "calinski_harabasz": 4721.52,
+      "davies_bouldin": 0.5959
+    },
+    {
+      "model": "层次聚类(k=3)",
+      "clusters": 3,
+      "noise_ratio": 0.0,
+      "silhouette": 0.4717,
+      "calinski_harabasz": 4354.44,
+      "davies_bouldin": 0.6276
+    },
+    {
+      "model": "KMeans(k=4)",
+      "clusters": 4,
+      "noise_ratio": 0.0,
+      "silhouette": 0.5089,
+      "calinski_harabasz": 4360.76,
+      "davies_bouldin": 0.4992
+    },
+    {
+      "model": "层次聚类(k=4)",
+      "clusters": 4,
+      "noise_ratio": 0.0,
+      "silhouette": 0.3251,
+      "calinski_harabasz": 3774.25,
+      "davies_bouldin": 0.8561
+    },
+    {
+      "model": "KMeans(k=5)",
+      "clusters": 5,
+      "noise_ratio": 0.0,
+      "silhouette": 0.3979,
+      "calinski_harabasz": 4732.38,
+      "davies_bouldin": 0.6563
+    },
+    {
+      "model": "层次聚类(k=5)",
+      "clusters": 5,
+      "noise_ratio": 0.0,
+      "silhouette": 0.3252,
+      "calinski_harabasz": 3746.85,
+      "davies_bouldin": 0.6372
+    },
+    {
+      "model": "KMeans(k=6)",
+      "clusters": 6,
+      "noise_ratio": 0.0,
+      "silhouette": 0.4025,
+      "calinski_harabasz": 4587.02,
+      "davies_bouldin": 0.633
+    },
+    {
+      "model": "层次聚类(k=6)",
+      "clusters": 6,
+      "noise_ratio": 0.0,
+      "silhouette": 0.3345,
+      "calinski_harabasz": 3798.59,
+      "davies_bouldin": 0.6837
+    },
+    {
+      "model": "KMeans(k=7)",
+      "clusters": 7,
+      "noise_ratio": 0.0,
+      "silhouette": 0.3444,
+      "calinski_harabasz": 4502.08,
+      "davies_bouldin": 0.7811
+    },
+    {
+      "model": "层次聚类(k=7)",
+      "clusters": 7,
+      "noise_ratio": 0.0,
+      "silhouette": 0.297,
+      "calinski_harabasz": 3991.49,
+      "davies_bouldin": 0.7694
+    },
+    {
+      "model": "KMeans(k=8)",
+      "clusters": 8,
+      "noise_ratio": 0.0,
+      "silhouette": 0.3449,
+      "calinski_harabasz": 4623.87,
+      "davies_bouldin": 0.6527
+    },
+    {
+      "model": "层次聚类(k=8)",
+      "clusters": 8,
+      "noise_ratio": 0.0,
+      "silhouette": 0.2979,
+      "calinski_harabasz": 3958.91,
+      "davies_bouldin": 0.6367
+    },
+    {
+      "model": "DBSCAN(eps=0.8)",
+      "clusters": 1,
+      "noise_ratio": 0.0403,
+      "silhouette": NaN,
+      "calinski_harabasz": NaN,
+      "davies_bouldin": NaN
+    },
+    {
+      "model": "DBSCAN(eps=1.0)",
+      "clusters": 1,
+      "noise_ratio": 0.022,
+      "silhouette": NaN,
+      "calinski_harabasz": NaN,
+      "davies_bouldin": NaN
+    },
+    {
+      "model": "DBSCAN(eps=1.2)",
+      "clusters": 1,
+      "noise_ratio": 0.0132,
+      "silhouette": NaN,
+      "calinski_harabasz": NaN,
+      "davies_bouldin": NaN
+    },
+    {
+      "model": "DBSCAN(eps=1.5)",
+      "clusters": 1,
+      "noise_ratio": 0.0085,
+      "silhouette": NaN,
+      "calinski_harabasz": NaN,
+      "davies_bouldin": NaN
+    },
+    {
+      "model": "DBSCAN(eps=2.0)",
+      "clusters": 1,
+      "noise_ratio": 0.0057,
+      "silhouette": NaN,
+      "calinski_harabasz": NaN,
+      "davies_bouldin": NaN
+    }
+  ],
+  "ensemble_model_metrics": [
+    {
+      "model": "浅层决策树(max_depth=4)",
+      "accuracy": 0.8366,
+      "precision": 0.7042,
+      "recall": 0.5967,
+      "f1": 0.646,
+      "auc": 0.8649
+    },
+    {
+      "model": "剪枝决策树(max_depth=6)",
+      "accuracy": 0.8509,
+      "precision": 0.7569,
+      "recall": 0.594,
+      "f1": 0.6656,
+      "auc": 0.8986
+    },
+    {
+      "model": "随机森林",
+      "accuracy": 0.8825,
+      "precision": 0.8034,
+      "recall": 0.7016,
+      "f1": 0.7491,
+      "auc": 0.9401
+    },
+    {
+      "model": "梯度提升树",
+      "accuracy": 0.8771,
+      "precision": 0.7805,
+      "recall": 0.7071,
+      "f1": 0.742,
+      "auc": 0.9366
+    },
+    {
+      "model": "HistGradientBoosting",
+      "accuracy": 0.8856,
+      "precision": 0.7892,
+      "recall": 0.7398,
+      "f1": 0.7637,
+      "auc": 0.9432
+    }
+  ],
+  "text_feature_metrics": [
+    {
+      "model": "仅数值特征",
+      "accuracy": 0.697,
+      "precision": 0.4387,
+      "recall": 0.7602,
+      "f1": 0.5563,
+      "auc": 0.7822
+    },
+    {
+      "model": "仅标题/简介TF-IDF",
+      "accuracy": 0.7967,
+      "precision": 0.5674,
+      "recall": 0.7861,
+      "f1": 0.6591,
+      "auc": 0.8623
+    },
+    {
+      "model": "数值+文本TF-IDF",
+      "accuracy": 0.8178,
+      "precision": 0.5975,
+      "recall": 0.8311,
+      "f1": 0.6952,
+      "auc": 0.9018
     }
   ]
 }

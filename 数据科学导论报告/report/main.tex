@@ -16,6 +16,8 @@
 \usepackage{listings}
 \usepackage{enumitem}
 \usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds}
 
 \hypersetup{
   colorlinks=true,
@@ -57,7 +59,7 @@
 \cfoot{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
-\title{\vspace{-1cm}\textbf{\zihao{2}《数据科学导论》项目报告}}
+\title{\vspace{-1cm}\textbf{\zihao{2}《数据科学与数据分析基础》项目报告}}
 \date{}
 
 \begin{document}
@@ -66,7 +68,7 @@
 \begin{titlepage}
 \centering
 \vspace*{2.5cm}
-{\zihao{1}\textbf{《数据科学导论》项目报告}\par}
+{\zihao{1}\textbf{《数据科学与数据分析基础》项目报告}\par}
 \vspace{1.2cm}
 {\zihao{3}\color{bili}\textbf{哔哩哔哩 AI 主题视频数据浅析}\par}
 \vspace{0.4cm}
@@ -75,7 +77,7 @@
 {\zihao{4}
 \renewcommand{\arraystretch}{1.6}
 \begin{tabular}{ll}
-课程名称： & 数据科学导论 \\
+课程名称： & 数据科学与数据分析基础 \\
 项目主题： & 哔哩哔哩 AI 主题视频数据浅析 \\
 学生姓名： & 倪伟丰 \\
 学\quad\quad 号： & 2024110089 \\
@@ -90,13 +92,14 @@
 %================= 摘要 =================
 \section*{摘要}
 \addcontentsline{toc}{section}{摘要}
-本报告以哔哩哔哩（B 站）\textbf{AI / 大模型 / 智能体}主题视频为研究对象，完整实践了数据科学
-“问题定义—数据获取—存储与清洗—探索与建模—结果解释” 的工作流。我们用 62 个分层关键词、
-覆盖五种搜索排序模式，采集了 \textbf{42{,}135 条搜索命中}、\textbf{9{,}842 个去重视频}
+本报告以哔哩哔哩（B 站）\textbf{AI / 大模型 / 智能体}主题视频为研究对象，实现了数据科学
+“问题定义—数据获取—存储与清洗—探索与建模—结果解释” 的流程。我们用 62 个分层关键词、
+覆盖五种搜索排序模式，极大增加了爬虫结果数量，采集了
+\textbf{42{,}135 条搜索命中}、\textbf{9{,}842 个去重视频}
 及约 \textbf{327 万条弹幕}；针对单页应用（SPA）动态渲染问题，采用 Playwright DOM 解析与
-B 站公开 API 相结合的方式获取数据；存储上突破课程的单库（MySQL/MongoDB）方案，采用
+B 站公开 API 相结合的方式获取数据；存储上，采用
 Bronze/Silver/Gold 三层湖仓（Iceberg + Spark + Trino + Superset）。在分析阶段，我们既使用
-中文 RoBERTa 模型对弹幕做情感分析，又针对课程知识点补充了一套\textbf{可复现的有监督学习实验}：
+中文 RoBERTa 模型对弹幕做情感分析，也使用了多种监督与非监督学习模型：
 回归任务用线性/岭/Lasso/随机森林预测播放量，测试集 $R^2$ 最高达 \textbf{0.949}；分类任务用
 逻辑回归、KNN、决策树、朴素贝叶斯、随机森林识别高播放视频，随机森林 AUC 达 \textbf{0.940}。
 结果表明：B 站 AI 内容头部效应极强、播放量由互动质量主导而非粉丝基数，且不同算法在长尾偏态
@@ -116,7 +119,7 @@ Bronze/Silver/Gold 三层湖仓（Iceberg + Spark + Trino + Superset）。在分
 与 AI Agent 技术爆发，B 站迅速成为国内 AI 知识传播、工具测评与教程分发的主阵地。大量
 “保姆级教程”“一键搭建智能体”“模型横评”类视频涌现，既反映了技术热度，也夹杂着营销噪声。
 
-\textbf{选题意义。} 本项目把镜头对准 B 站 AI 主题视频生态，试图回答几个有现实价值的问题：
+\textbf{选题意义。} 本项目把聚焦 B 站 AI 主题视频生态，试图回答以下几个核心问题：
 
 \begin{itemize}
   \item \textbf{对内容生态的反思}：AI 主题视频的播放与互动是否存在严重的头部集中？普通 UP 主
@@ -151,17 +154,83 @@ Bronze/Silver/Gold 三层湖仓（Iceberg + Spark + Trino + Superset）。在分
 
 \subsection{反爬挑战之一：SPA 单页应用与动态渲染}
 B 站搜索结果页是典型的\textbf{单页应用（SPA）}：服务器返回的初始 HTML 几乎不含视频数据，
-真正的视频卡片由前端 JavaScript 在浏览器中异步渲染。若直接用 \verb|requests.get(url).text|
-抓取，得到的多是空壳 DOM，拿不到标题、UP 主、链接等信息。这正是课程“JavaScript、AJAX 与
-动态网页”一章强调的核心难点：\emph{看得到的页面 $\neq$ 下载到的 HTML}。
+真正的视频卡片由前端 JavaScript 在浏览器中异步渲染。若直接用 requests.get(url).text
+抓取，得到的多是空壳 DOM，拿不到标题、UP 主、链接等信息。这正是课程中强调过的爬虫难点：\emph{能爬取到 HTML $\neq$ 爬取到了我们需要的有价值内容}。
 
 针对 SPA，课程给出两种策略：分析 AJAX 接口、或用 Selenium/Playwright 模拟浏览器渲染。本项目
-\textbf{两者结合}——搜索阶段用浏览器渲染抓 DOM，详情/弹幕阶段用 API。
+\textbf{两者结合}——搜索阶段用浏览器渲染抓 DOM，详情/弹幕阶段发现了 API，于是我使用 API 爬取内容，同时我也同样对详情页做了 DOM 解析，在 API 失效时，改用 Playwright 爬取。
 
 \subsection{爬虫方案的演进与实证}
-本项目的爬虫技术路线在课程平时作业（2026-04-07《基于 BS4 与 Playwright 的 B 站视频信息爬取》）
-中先以单一爆火关键词验证、再推广到全量。下面用该作业的真实实验截图复盘“为什么最终选择
-Playwright + API”这一关键决策。
+
+接下来我将详细分析爬虫方案，并且解释为什么使用 Playwright + API 的方式爬取目标内容，
+其整体演进路径与最终架构见图~\ref{fig:crawler-arch}。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  font=\small, >=Stealth, node distance=6mm,
+  base/.style={rounded corners=3pt, draw, align=center, inner sep=5pt,
+               minimum height=8mm, text width=10.2cm},
+  proc/.style={base, fill=blue!6,   draw=blue!55!black},
+  fail/.style={base, fill=red!6,    draw=red!55!black},
+  diag/.style={base, fill=orange!10,draw=orange!65!black},
+  ok/.style  ={base, fill=green!8,  draw=green!50!black},
+  sub/.style ={rounded corners=3pt, draw=bili!75, fill=white, align=left,
+               inner sep=5pt, text width=6.0cm, minimum height=24mm},
+  arr/.style ={->, very thick, draw=black!55},
+  albl/.style={font=\scriptsize\itshape, fill=white, inner sep=1.5pt}
+]
+
+% ---- 主流程（自上而下的方案演进） ----
+\node[proc] (url) {\textbf{第一步\;分析搜索页 URL 规律}\\[1pt]
+  \texttt{keyword} 复用抓取逻辑\quad 翻页：\texttt{page=$n$},\; \texttt{o=$(n{-}1)\times30$}};
+
+\node[fail, below=of url] (bs4) {\textbf{第二步\;requests + BeautifulSoup}\\[1pt]
+  第 1 页 42 条\,$\checkmark$\qquad 第 2 页起 HTTP 200 但缺视频容器\,$\times$};
+
+\node[diag, below=of bs4] (diag) {\textbf{第三步\;定位反爬根因 —— SPA}\\[1pt]
+  核心数据藏于 \texttt{window.\_\_pinia}（混淆压缩），页面依赖 JS 动态渲染};
+
+\node[proc, fill=bili!12, draw=bili, below=of diag] (hdr)
+  {\textbf{第四步\;Playwright 两阶段抓取方案}};
+
+% ---- 第四步内部的两条并行子管线 ----
+\node[sub, below=10mm of hdr.south, xshift=-3.25cm] (s1)
+  {\textbf{阶段一 · 搜索 DOM}\\[2pt]
+   Playwright 驱动 Chromium\\
+   渲染 $\to$ 滚动触发懒加载\\
+   \texttt{eval\_on\_selector\_all} 抽取卡片\\
+   30 页 $\times$ 42 $=$ 1260 条\\
+   按视频 URL 去重 $\Rightarrow$ \textbf{788 条}};
+
+\node[sub, right=6mm of s1] (s2)
+  {\textbf{阶段二 · 详情 \& 弹幕}\\[2pt]
+   优先 API：\texttt{view} 接口取 stat/pages\\
+   依赖链 BV $\to$ cid $\to$ 弹幕\\
+   API 失效 $\to$ Playwright 读\\
+   \texttt{\_\_INITIAL\_STATE\_\_} 兜底\\
+   补抓成功 \textbf{654 条（约 83\%）}};
+
+% ---- 第四步外框 ----
+\begin{scope}[on background layer]
+  \node[draw=bili, dashed, rounded corners=4pt, fill=bili!4,
+        fit=(hdr)(s1)(s2), inner sep=3.5mm] (pwbox) {};
+\end{scope}
+
+\node[ok, below=9mm of pwbox] (out)
+  {\textbf{结构化输出}：标题 / UP 主 / 链接 / 互动指标 / 简介 / 弹幕\;$\Rightarrow$\;写入数据湖 Bronze 层};
+
+% ---- 箭头 ----
+\draw[arr] (url)  -- (bs4);
+\draw[arr] (bs4)  -- node[albl]{诊断}      (diag);
+\draw[arr] (diag) -- node[albl]{改用浏览器渲染} (hdr);
+\draw[arr] (hdr.south) -- (s1.north);
+\draw[arr] (hdr.south) -- (s2.north);
+\draw[arr] (s1.south) |- ([yshift=4mm]out.north) -- (out.north);
+\draw[arr] (s2.south) |- ([yshift=4mm]out.north);
+\end{tikzpicture}
+\caption{爬虫方案的演进路径与最终 “Playwright + API” 两阶段架构}
+\label{fig:crawler-arch}
+\end{figure}
 
 \textbf{第一步：分析搜索页 URL 规律。} 在 B 站搜索关键词后跳转到 \verb|search.bilibili.com/all|，
 通过替换 \verb|keyword| 参数即可复用同一套抓取逻辑，翻页规律为第 $n$ 页追加
@@ -169,7 +238,7 @@ Playwright + API”这一关键决策。
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.85\textwidth]{figures/hw/search_page.png}
-\caption{搜索结果页与 URL 规律分析（课程爬虫作业）}\label{fig:hwsearch}
+\caption{搜索结果页与 URL 规律分析}\label{fig:hwsearch}
 \end{figure}
 
 \textbf{第二步：requests + BeautifulSoup 的局限。} 用 BS4+lxml 解析静态 HTML，\textbf{第 1 页
@@ -188,7 +257,7 @@ HTML 中却\textbf{缺少视频容器}，解析结果为空。
 \begin{subfigure}{0.49\textwidth}\centering
 \includegraphics[width=\textwidth]{figures/hw/pinia_spa.png}
 \caption{数据藏于 \texttt{window.\_\_pinia}}\end{subfigure}
-\caption{requests+BS4 翻页失效及其 SPA 根因（课程爬虫作业）}\label{fig:hwbs4}
+\caption{requests+BS4 翻页失效及其 SPA 根因}\label{fig:hwbs4}
 \end{figure}
 
 \textbf{第四步：Playwright 两阶段方案。} 改用 Playwright 驱动真实浏览器后，第 1–30 页
@@ -205,7 +274,7 @@ HTML 中却\textbf{缺少视频容器}，解析结果为空。
 \begin{subfigure}{0.49\textwidth}\centering
 \includegraphics[width=\textwidth]{figures/hw/pw_stage2.png}
 \caption{阶段二：详情补抓结果}\end{subfigure}
-\caption{Playwright 两阶段抓取的运行结果（课程爬虫作业）}\label{fig:hwpw}
+\caption{Playwright 两阶段抓取的运行结果}\label{fig:hwpw}
 \end{figure}
 
 \subsection{DOM 解析：Playwright 驱动 Chromium}
@@ -249,7 +318,10 @@ rows = await page.eval_on_selector_all(              # 在 DOM 中执行 JS 抽�
 
 \subsection{为什么要在五种模式下爬取}
 B 站搜索对每个关键词的\textbf{可翻页深度有限}（实际只能取到前若干页，且排名靠后结果高度同质），
-单一排序无法覆盖一个主题的全貌。为提升召回覆盖面，本项目对每个关键词覆盖\textbf{五种排序模式}
+在单一搜索词和单一排序模式下，最多通常只能爬取到不多于 1000 条结果，无法覆盖一个主题的全貌。
+因此，本项目不是简单增加爬取次数，而是通过\textbf{多主题关键词扩展 + 五种排序模式扩展}同时扩大
+主题覆盖面和排序视角：多主题解决“只搜一个词召回范围太窄”的问题，五种模式解决“只按一种排序会遗漏
+最新、高互动、高收藏等不同类型视频”的问题。为提升召回覆盖面，本项目对每个关键词覆盖\textbf{五种排序模式}
 （表~\ref{tab:modes}），由 \verb|order| 参数切换：
 
 \begin{table}[H]\centering\small
@@ -282,7 +354,7 @@ B 站搜索对每个关键词的\textbf{可翻页深度有限}（实际只能取
 问题 & 应对 \\
 \midrule
 SPA 动态渲染 & Playwright 模拟浏览器渲染 + 等待选择器 + 滚动懒加载 \\
-搜索翻页深度受限 & 五种排序模式 + 关键词分层（核心词/厂商/工具链/AI 编程/组合词）扩大召回 \\
+搜索翻页深度受限 & 单词单模式最多不多于 1000 条，故用五种排序模式 + 关键词分层（核心词/厂商/工具链/AI 编程/组合词）扩大召回 \\
 访问频率限制（HTTP 412 等） & 全局限速 2 req/s、随机延迟与抖动、合理 User-Agent/Referer \\
 弹幕端点不稳定 & 主备双端点、失败立即降级、连续失败 3 次熔断 5 分钟 \\
 海量任务中断 & 任务日志 + 断点续爬，跳过已成功任务 \\
@@ -326,6 +398,35 @@ SPA 动态渲染 & Playwright 模拟浏览器渲染 + 等待选择器 + 滚动�
 \end{table}
 
 \subsection{Bronze / Silver / Gold 三层与星座模型}
+
+项目采用本地 Docker Compose 部署湖仓实验环境，整体链路为：
+
+\begin{center}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=1.4cm,
+  box/.style={draw, rounded corners, align=center, minimum width=2.8cm, minimum height=0.9cm, fill=blue!5},
+  arrow/.style={->, thick}
+]
+\node[box] (csv) {爬虫 CSV\\搜索/视频/弹幕};
+\node[box, right=of csv] (spark) {Spark ETL\\PySpark 作业};
+\node[box, right=of spark] (iceberg) {Iceberg 表\\Bronze/Silver/Gold};
+\node[box, right=of iceberg] (minio) {MinIO\\对象存储};
+\node[box, below=of iceberg] (hive) {Hive Metastore\\元数据};
+\node[box, right=of minio] (trino) {Trino\\SQL 查询};
+\node[box, right=of trino] (superset) {Superset\\Dashboard 展示};
+\node[box, below=of superset] (client) {DBeaver/终端\\查询与验收};
+\draw[arrow] (csv) -- (spark);
+\draw[arrow] (spark) -- (iceberg);
+\draw[arrow] (iceberg) -- (minio);
+\draw[arrow] (iceberg) -- (hive);
+\draw[arrow] (iceberg.north) -- ++(0,1.1) -| (trino.north);
+\draw[arrow] (trino) -- (superset);
+\draw[arrow] (trino) |- (client);
+\end{tikzpicture}
+}
+\end{center}
+
 \begin{itemize}
   \item \textbf{Bronze（原始层）}：四个 CSV（搜索命中、视频、弹幕、弹幕任务）经 Kafka/Spark 原样
   落入 Iceberg 原始表，保留全部原始字段，可追溯。
@@ -627,6 +728,36 @@ $R^2$（解释了约 95\% 的播放量方差）与较低的 RMSE/MAE 看，这�
 \caption{回归模型的系数解释与拟合诊断}\label{fig:regfig}
 \end{figure}
 
+\textbf{多重共线性的进一步处理。} 课程笔记 11.9 指出，面对共线性既可以“删变量”也可以“正则化”。
+为了用数据说明两条路线的差异，\verb|run_experiments.py| 在原四模型之外补充了\textbf{按 VIF 筛选后再回归}
+与 \textbf{Elastic Net}（$L_1+L_2$）两个对照，结果见表~\ref{tab:multicol}。结论与课程预期一致：直接剔除
+VIF$>$10 的点赞、投币、收藏三个变量虽然消除了共线性，却把携带播放信息的关键互动量一并删掉，
+测试集 $R^2$ 从 \textbf{0.930 跌到 0.842}、RMSE 从 0.87 升到 1.30；而 Ridge、Lasso、Elastic Net 通过
+\textbf{收缩系数而非删除变量}，在保留信息的同时抑制共线性，$R^2$ 仍维持在 0.93 左右。这正是本项目偏向
+正则化回归而非特征删除的实证依据。Lasso 系数路径（图~\ref{fig:lasso}）进一步直观展示 $L_1$ 正则的
+“自动特征选择”性质：随正则强度增大，\verb|page_count|、\verb|log_share_count|、\verb|title_len| 等
+冗余特征的系数依次被压到 0，而 \verb|log_like_count| 始终主导，与岭迹图（图~\ref{fig:ridge}）形成互补。
+
+\begin{table}[H]\centering\small
+\caption{多重共线性的两条处理路线对比（目标为 log1p 播放量，测试集 / 5 折交叉验证）}\label{tab:multicol}
+\begin{tabular}{lccccc}
+\toprule
+方案 & $R^2$(测试) & RMSE(测试) & MAE(测试) & $R^2$(CV 均值) & $R^2$(CV 标准差) \\
+\midrule
+线性回归（全特征） & 0.9298 & 0.8680 & 0.6397 & 0.9306 & 0.0013 \\
+\textbf{线性回归（删 VIF$>$10）} & \textbf{0.8421} & \textbf{1.3016} & 0.9234 & 0.8370 & 0.0065 \\
+岭回归 $L_2$ & 0.9298 & 0.8680 & 0.6397 & 0.9306 & 0.0013 \\
+Lasso $L_1$ & 0.9299 & 0.8674 & 0.6401 & 0.9298 & 0.0016 \\
+Elastic Net & 0.9299 & 0.8670 & 0.6397 & 0.9300 & 0.0015 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\textwidth]{figures/lasso_coef_path.png}
+\caption{Lasso 系数路径：随 $L_1$ 正则强度增大，冗余特征系数依次被压缩为 0}\label{fig:lasso}
+\end{figure}
+
 \subsection{任务二：分类——识别“高播放”视频}
 \textbf{任务与特征。} 把播放量进入前 25\%（阈值约 17.5 万）的视频标为正类（占比 25\%），用
 \textbf{归一化质量特征}（点赞率、投币率、收藏率、评论率、弹幕率、每万播放互动、标题/简介长度、
@@ -644,17 +775,17 @@ $R^2$（解释了约 95\% 的播放量方差）与较低的 RMSE/MAE 看，这�
 \toprule
 模型 & 准确率 & 精确率 & 召回率 & F1 & AUC & F1(CV 均值) \\
 \midrule
-逻辑回归 & 0.7838 & 0.6911 & 0.2439 & 0.3605 & 0.7868 & 0.3538 \\
-KNN($k=15$) & 0.7913 & 0.6139 & 0.4441 & 0.5154 & 0.7968 & 0.5316 \\
+逻辑回归 & 0.7838 & 0.6911 & 0.2439 & 0.3605 & 0.7868 & 0.3539 \\
+KNN($k=15$) & 0.7913 & 0.6139 & 0.4441 & 0.5154 & 0.7966 & 0.5316 \\
 决策树 & 0.8509 & 0.7569 & 0.5940 & 0.6656 & 0.8986 & 0.6924 \\
 高斯朴素贝叶斯 & 0.3609 & 0.2760 & 0.9591 & 0.4286 & 0.7000 & 0.4260 \\
-\textbf{随机森林} & \textbf{0.8853} & \textbf{0.8049} & \textbf{0.7139} & \textbf{0.7567} & \textbf{0.9398} & \textbf{0.7692} \\
+\textbf{随机森林} & \textbf{0.8846} & \textbf{0.8025} & \textbf{0.7139} & \textbf{0.7556} & \textbf{0.9397} & \textbf{0.7700} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{结果与判读。} 随机森林全面领先：准确率 0.885、F1 0.757、\textbf{AUC 0.940}，交叉验证 F1 均值
-0.769、标准差仅 0.022，是\textbf{一个区分能力强且稳定的好模型}。AUC 由高到低为
+\textbf{结果与判读。} 随机森林全面领先：准确率 0.885、F1 0.756、\textbf{AUC 0.940}，交叉验证 F1 均值
+0.770、标准差仅 0.021，是\textbf{一个区分能力强且稳定的好模型}。AUC 由高到低为
 随机森林 $>$ 决策树 $>$ KNN $>$ 逻辑回归 $>$ 朴素贝叶斯（图~\ref{fig:roc}）。几个值得讨论的现象：
 
 \begin{itemize}
@@ -681,6 +812,60 @@ KNN($k=15$) & 0.7913 & 0.6139 & 0.4441 & 0.5154 & 0.7968 & 0.5316 \\
 \caption{随机森林特征重要性}\end{subfigure}
 \caption{最优分类模型的混淆矩阵与特征重要性}\label{fig:rf}
 \end{figure}
+
+\textbf{类别不平衡的再平衡尝试。} 高播放正类占比约 \textbf{25\%}，属于轻度不平衡。朴素贝叶斯把大量普通
+视频判为正类（召回 0.96、精确率仅 0.28）正是不平衡与条件独立假设被破坏的叠加结果。针对不平衡，
+课程提供的思路是\textbf{重加权}或\textbf{重采样}：本项目据此补充了 \verb|class_weight='balanced'|
+（按类频率反比加权）与 SMOTE 式少数类过采样两组对照。实验结果（表~\ref{tab:imb}）印证了课程的判断：
+再平衡\textbf{以牺牲精确率换取召回率}——随机森林加 \verb|class_weight| 后召回率从 0.714 升到
+\textbf{0.824}、F1 从 0.756 升到 0.780，但精确率从 0.803 降到 0.740；对逻辑回归而言再平衡甚至把准确率
+压到 0.70。可见当业务目标是“尽量不漏掉潜力爆款”时再平衡有益，当目标是“减少误报”时则未必划算。这也
+呼应了阈值灵敏度分析（表~\ref{tab:thr}）的结论：不平衡场景下不能只看准确率。
+
+\begin{table}[H]\centering\small
+\caption{类别不平衡的再平衡策略对比（正类=高播放，测试集）}\label{tab:imb}
+\begin{tabular}{lccccc}
+\toprule
+策略 & 准确率 & 精确率 & 召回率 & F1 & AUC \\
+\midrule
+随机森林（基线） & 0.8846 & 0.8025 & 0.7139 & 0.7556 & 0.9397 \\
+逻辑回归（class\_weight） & 0.6959 & 0.4376 & 0.7602 & 0.5555 & 0.7832 \\
+\textbf{随机森林（class\_weight）} & 0.8836 & 0.7396 & \textbf{0.8243} & \textbf{0.7796} & 0.9411 \\
+逻辑回归（SMOTE） & 0.6966 & 0.4385 & 0.7629 & 0.5569 & 0.7871 \\
+随机森林（SMOTE） & 0.8723 & 0.7051 & 0.8406 & 0.7669 & 0.9381 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{从单棵决策树到集成方法。} 表~\ref{tab:clf} 中随机森林（F1 0.756、AUC 0.940）显著优于单棵决策树
+与逻辑回归，说明“高播放识别”包含非线性与特征交互。按课程笔记 12.5--12.6，我们用 \verb|max_depth|、
+\verb|min_samples_leaf| 对决策树做剪枝以抑制过拟合（其深度的偏差-方差权衡见图~\ref{fig:sens}c），
+并进一步加入\textbf{梯度提升树}与随机森林做集成对照（表~\ref{tab:ensemble}）：从浅层决策树
+（F1 0.646）到剪枝决策树（0.666）再到随机森林（0.749）与 HistGradientBoosting（F1 \textbf{0.764}、
+AUC \textbf{0.943}），指标随“弱学习器数量增加、集成程度加深”而稳步提升。随机森林靠 Bagging 降低方差、
+梯度提升靠 Boosting 逐步纠偏，二者都通过“多棵弱树投票”把单树的高方差压下来，这正是集成方法在本项目
+偏态、强共线数据上全面胜出的根本原因。
+
+\begin{table}[H]\centering\small
+\caption{从单棵决策树到集成方法的对比（正类=高播放，测试集）}\label{tab:ensemble}
+\begin{tabular}{lccccc}
+\toprule
+模型 & 准确率 & 精确率 & 召回率 & F1 & AUC \\
+\midrule
+浅层决策树（max\_depth=4） & 0.8366 & 0.7042 & 0.5967 & 0.6460 & 0.8649 \\
+剪枝决策树（max\_depth=6） & 0.8509 & 0.7569 & 0.5940 & 0.6656 & 0.8986 \\
+随机森林 & 0.8825 & 0.8034 & 0.7016 & 0.7491 & 0.9401 \\
+梯度提升树 & 0.8771 & 0.7805 & 0.7071 & 0.7420 & 0.9366 \\
+\textbf{HistGradientBoosting} & 0.8856 & 0.7892 & 0.7398 & \textbf{0.7637} & \textbf{0.9432} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{模型可解释性。} 为把“黑盒评分”翻译成运营语言，本项目同时给出两类解释证据：随机森林特征重要性
+（图~\ref{fig:rf} 右）显示\textbf{收藏率、每万播放互动、评论率}是识别高播放视频的最强信号；岭迹图与
+Lasso 系数路径则展示正则化下各特征系数的方向与收缩次序。据此，一个“收藏率高、评论率高但当前播放
+不足”的视频会被解释为“曝光不足但互动质量好”的潜力内容，而非简单的低播放视频——这正是可解释性把
+统计结果转化为内容运营决策的价值所在。
 
 \subsection{模型稳健性：K 折交叉验证与灵敏度分析}
 为验证上述回归与分类结论并非“某一次幸运划分”的产物，本节从两个角度做稳健性检验：
@@ -715,11 +900,11 @@ Lasso & .9297 & .9298 & .9298 \\
 \toprule
 模型 & 3 折 & 5 折 & 10 折 \\
 \midrule
-逻辑回归 & .7871 & .7875 & .7877 \\
-KNN & .8009 & .8068 & .8081 \\
+逻辑回归 & .7870 & .7874 & .7877 \\
+KNN & .8008 & .8068 & .8081 \\
 决策树 & .8985 & .8990 & .8973 \\
 朴素贝叶斯 & .6921 & .6918 & .6909 \\
-\textbf{随机森林} & \textbf{.9431} & \textbf{.9454} & \textbf{.9456} \\
+\textbf{随机森林} & \textbf{.9432} & \textbf{.9454} & \textbf{.9456} \\
 \bottomrule
 \end{tabular}
 \end{minipage}
@@ -763,11 +948,11 @@ KNN & .8009 & .8068 & .8081 \\
 \toprule
 分位阈值 & 正类占比 & 准确率 & 精确率 & 召回率 & F1 & AUC \\
 \midrule
-0.70 & 0.30 & 0.8829 & 0.8447 & 0.7469 & 0.7928 & 0.9480 \\
-0.75 & 0.25 & 0.8853 & 0.8049 & 0.7139 & 0.7567 & 0.9398 \\
-0.80 & 0.20 & 0.8999 & 0.7913 & 0.6780 & 0.7303 & 0.9457 \\
-0.85 & 0.15 & 0.8975 & 0.7244 & 0.5125 & 0.6003 & 0.9350 \\
-0.90 & 0.10 & 0.9248 & 0.7062 & 0.4252 & 0.5308 & 0.9453 \\
+0.70 & 0.30 & 0.8853 & 0.8487 & 0.7514 & 0.7971 & 0.9481 \\
+0.75 & 0.25 & 0.8846 & 0.8025 & 0.7139 & 0.7556 & 0.9397 \\
+0.80 & 0.20 & 0.8996 & 0.7908 & 0.6763 & 0.7291 & 0.9453 \\
+0.85 & 0.15 & 0.8972 & 0.7220 & 0.5125 & 0.5995 & 0.9352 \\
+0.90 & 0.10 & 0.9254 & 0.7072 & 0.4354 & 0.5389 & 0.9454 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -810,6 +995,166 @@ KMeans 对离群点敏感，与课程对其优缺点的讨论一致。
 \bottomrule
 \end{tabular}
 \end{table}
+
+\textbf{选 $k$ 与聚类算法对比。} 固定 $k=4$ 并非主观指定，而是结合\textbf{肘部法}（簇内平方和的边际
+收益递减，图~\ref{fig:ksel} 左）与\textbf{轮廓系数}（图~\ref{fig:ksel} 右）选出。需要客观承认，主聚类
+特征下的轮廓系数整体偏低（约 \textbf{0.39}），说明视频簇之间存在重叠、边界并不锐利，因此聚类结果更适合
+作为\textbf{内容画像}而非硬性分类。为验证这一判断，我们进一步用 DBSCAN 与层次聚类做对照
+（\verb|clustering_model_comparison.csv|）：\textbf{DBSCAN 在各 \texttt{eps} 下几乎把所有点并入同一个簇}
+（噪声比例仅 0.6\%--4\%），无法切分出多个密度簇；层次聚类（ward）的轮廓系数与 KMeans 接近且略低——
+三者一致表明，这批视频在对数互动特征上呈\textbf{连续谱}而非天然分群，要提升可分性需补充标题语义、
+主题标签或弹幕情感等特征。这与课程对 KMeans“对离群点敏感、需配合选 $k$ 准则”的论述相互印证。
+
+\subsection{文本特征分析：标题与简介能告诉我们什么}
+前面的建模主要使用互动数值，而标题、简介本身是信息量很大的中文文本。本节把课程后半程的文本知识点
+（中文预处理、词袋 / TF--IDF、LDA 主题模型、朴素贝叶斯 / 逻辑回归文本分类、文本聚类、可解释性）
+系统落到本项目数据上。实验脚本为 \verb|text_analysis.py|，输入为 \verb|data/videos.csv| 的
+\texttt{title} / \texttt{description}（按 \texttt{bvid} 复用 Gold 层已算好的视频与弹幕情感分，不重复处理
+327 万原始弹幕）；中文分词用 \texttt{jieba}，词袋主路线用\textbf{字符级 $2$--$4$ gram}以规避分词误差。
+
+\subsubsection{中文预处理与五类文本特征表示}
+预处理用正则去除 \verb|【】|、表情、URL 与多余空白，构造“标题”“标题+简介”两种语料。在此之上构造
+五类特征，由强可解释到强语义：\textbf{(1) 工程特征}——标题/简介长度、营销词典命中（教程、手把手、
+白嫖、保姆级、一键、企业级…）、模型/工具名命中（DeepSeek、Claude、Agent、RAG、MCP…）、问句/感叹/
+标点密度；\textbf{(2) 字符级 TF--IDF}（$2$--$4$ gram）；\textbf{(3) jieba 词级 TF--IDF}；\textbf{(4) LDA
+主题分布}（$8$ 个主题）；\textbf{(5) 情感特征}（复用 Gold 层视频文本情感与弹幕情感）。这覆盖了课程
+“文本表示”的主要手段，也让后续每个结论都能落回具体的词或主题。
+
+\subsubsection{文本特征对“高播放”的预测力}
+沿用前文“高播放”二分类口径（播放量前 25\%）与\textbf{分层留出 + 5 折交叉验证}，统一用逻辑回归
+（\verb|class_weight='balanced'|）比较不同文本表示的单独与组合贡献（表~\ref{tab:textinput}）。结论
+很有启发：\textbf{仅靠标题/简介文本（字符或词级 TF--IDF，AUC 约 0.86）就显著优于仅用数值互动“率”
+特征（AUC 0.732）}；把文本与数值拼接后 AUC 升到 \textbf{0.891}，再叠加工程特征与主题分布达
+\textbf{0.897}。这说明在“不直接使用播放相关量、只凭内容与曝光信号”的设定下，\textbf{标题/简介的选题
+措辞本身就携带了可观的“会不会火”的信息}，文本不是可有可无的辅助，而是与互动质量互补的另一条预测线索。
+
+\begin{table}[H]\centering\small
+\caption{不同文本特征表示对“高播放”识别的贡献（逻辑回归，测试集 / 5 折 AUC）}\label{tab:textinput}
+\begin{tabular}{lcccccc}
+\toprule
+输入特征 & 准确率 & 精确率 & 召回率 & F1 & AUC & AUC(CV) \\
+\midrule
+仅数值率特征 & 0.6435 & 0.3853 & 0.7166 & 0.5012 & 0.7321 & 0.7357 \\
+工程文本特征 & 0.7099 & 0.4545 & 0.8038 & 0.5807 & 0.8078 & 0.8074 \\
+字符 TF--IDF & 0.7913 & 0.5591 & 0.7793 & 0.6511 & 0.8609 & 0.8674 \\
+词级 TF--IDF(jieba) & 0.7903 & 0.5561 & 0.7970 & 0.6551 & 0.8632 & 0.8657 \\
+LDA 主题分布 & 0.7092 & 0.4412 & 0.6131 & 0.5131 & 0.7462 & 0.7503 \\
+数值+字符 TF--IDF & 0.8117 & 0.5888 & 0.8174 & 0.6845 & 0.8911 & 0.8973 \\
+\textbf{全部融合} & \textbf{0.8134} & \textbf{0.5905} & \textbf{0.8270} & \textbf{0.6890} & \textbf{0.8973} & \textbf{0.9023} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{三种文本分类器对比}
+固定输入为字符 TF--IDF，比较逻辑回归、\textbf{多项式朴素贝叶斯}与线性 SVM（表~\ref{tab:textalgo}、
+图~\ref{fig:textroc}）。逻辑回归 AUC 最高（0.861）；\textbf{朴素贝叶斯虽假设词与词条件独立、与现实不符，
+AUC（0.829）却并不落后多少}，且准确率/精确率甚至更均衡——这正印证课程的论断：在高维稀疏的词频文本上，
+朴素贝叶斯常常“假设虽糙、效果却好”，是文本分类的经典强基线。
+
+\begin{table}[H]\centering\small
+\caption{字符 TF--IDF 下三种分类器对比（正类=高播放，测试集）}\label{tab:textalgo}
+\begin{tabular}{lccccc}
+\toprule
+模型 & 准确率 & 精确率 & 召回率 & F1 & AUC \\
+\midrule
+\textbf{逻辑回归} & 0.7916 & 0.5597 & 0.7793 & 0.6515 & \textbf{0.8609} \\
+多项式朴素贝叶斯 & 0.7940 & 0.5878 & 0.5886 & 0.5882 & 0.8293 \\
+线性 SVM & 0.7800 & 0.5446 & 0.7316 & 0.6244 & 0.8452 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\textwidth]{figures/text/text_model_roc.png}
+\caption{字符 TF--IDF 下三种文本分类器的 ROC 曲线}\label{fig:textroc}
+\end{figure}
+
+\subsubsection{LDA 主题模型与主题热度画像}
+对“标题+简介”做 LDA（$k=8$）主题建模，每个主题取 Top 词，并统计该主题视频的播放与互动中位数
+（表~\ref{tab:lda}、图~\ref{fig:lda}）。主题呈现清晰的\textbf{“话题 vs 工具”分化}：以
+\emph{ChatGPT/Sora/豆包/Gemini/出圈话题}为主的\textbf{资讯类主题播放中位数高达 21 万}，远超其余主题；
+而\emph{实战/部署/RAG/LangChain}等\textbf{开发教程类主题播放偏低、但每万播放互动数最高}（约 1000--1400），
+是典型的“小众高粘”内容。这与前文聚类、潜力评分的发现一致：大众话题带来播放规模，垂直教程带来互动深度。
+
+\begin{table}[H]\centering\small
+\caption{LDA 文本主题画像（按播放中位数排序）}\label{tab:lda}
+\begin{tabularx}{\textwidth}{c r r r Y}
+\toprule
+主题 & 视频数 & 播放中位数 & 每万播放互动 & 主题 Top 词 \\
+\midrule
+T3 & 1848 & 209{,}910 & 591 & ai chatgpt manus 豆包 游戏 中国 生成 科技 gemini \\
+T4 & 1347 & 34{,}835 & 693 & ai 智能 模型 技术 agent 学习 问题 任务 工具 \\
+T5 & 1599 & 14{,}987 & 723 & claude ai code 编程 codex github 工具 代码 \\
+T0 & 1196 & 9{,}718 & 1019 & 模型 学习 实战 ai agent 项目 rag 开发 入门 \\
+T2 & 1260 & 8{,}075 & 1388 & ai 一键 支持 三连 实战 制作 agent 入门 手把手 \\
+T1 & 1026 & 7{,}434 & 461 & 模型 ai 发布 gpt deepseek qwen3 开源 \\
+T6 & 1063 & 2{,}781 & 842 & agent ai 智能 mcp 工具 实现 代码 系统 \\
+T7 & 450 & 1{,}344 & 751 & 模型 llama 本地 tool 部署 ai use \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.82\textwidth]{figures/text/lda_topic_heat.png}
+\caption{LDA 文本主题的播放热度画像}\label{fig:lda}
+\end{figure}
+
+\subsubsection{标题营销话术的“提升度”与判别词}
+统计标题含某营销词与不含时的播放/收藏中位数倍数（lift，表~\ref{tab:lift}），并用词级逻辑回归系数
+导出最能推高/拉低“高播放”概率的词（图~\ref{fig:textterms}）。结果有两点反直觉但合理的发现：
+\textbf{(1)} 含“教程/手把手/保姆级/零基础/实战”等词的视频播放中位数反而\emph{低于}基准（lift $<1$）——
+这并非这些词“有害”，而是说明\textbf{“保姆级教程”本身就是一个低播放、长尾的内容体裁}；但“全套/白嫖/
+免费/企业级”能把\textbf{收藏中位数提升到 $1.7$--$2.5$ 倍}，印证“干货囤积”心理（与预处理阶段“标题含资料
+提升收藏”的发现一致）。\textbf{(2)} 判别词上，\emph{chatgpt、sora、deepseek、世界、黑马、竟然}等
+\textbf{大众话题词与悬念词推高播放}，而 \emph{dify、codex、autogen、copilot、llama、tool calling} 等
+\textbf{面向开发者的垂直工具词拉低播放}——再次印证“话题出圈靠大众词，垂直工具走小众”的内容规律。
+
+\begin{table}[H]\centering\small
+\caption{标题营销话术对播放/收藏的提升度（含该词 / 不含该词，中位数倍数）}\label{tab:lift}
+\begin{tabular}{lccccc}
+\toprule
+关键词 & 覆盖视频数 & 含-播放中位数 & 播放提升 & 收藏提升 \\
+\midrule
+免费 & 272 & 20{,}910 & \textbf{1.54} & 1.74 \\
+部署 & 305 & 14{,}640 & 1.07 & 1.73 \\
+全套 & 230 & 13{,}652 & 1.00 & \textbf{2.45} \\
+白嫖 & 109 & 11{,}649 & 0.84 & 2.28 \\
+企业级 & 263 & 9{,}390 & 0.66 & 1.81 \\
+教程 & 1760 & 10{,}218 & 0.61 & 1.30 \\
+实战 & 1015 & 7{,}096 & 0.42 & 0.81 \\
+保姆级 & 389 & 5{,}469 & 0.38 & 0.70 \\
+手把手 & 531 & 4{,}727 & 0.30 & 0.63 \\
+2026 & 792 & 3{,}021 & 0.17 & 0.37 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.54\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/text/text_predictive_terms.png}
+\caption{最能预测高播放的词（词级 LR 系数）}\end{subfigure}\hfill
+\begin{subfigure}{0.44\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/text/wordcloud_hot_vs_normal.png}
+\caption{高播放 vs 普通标题词云}\end{subfigure}
+\caption{文本判别词与词云：哪些措辞与“火”相关}\label{fig:textterms}
+\end{figure}
+
+\subsubsection{文本主题簇 vs 互动行为簇}
+最后在字符 TF--IDF（经 SVD 降维）上做 KMeans 文本聚类，与 \S5.7 的互动行为聚类做交叉表
+（图~\ref{fig:textcross}）。两套划分\textbf{并不重合}：同一个文本主题簇会散落到不同的互动行为簇，
+反之亦然。这说明\textbf{“内容写的是什么”（文本主题）与“用户怎么反应”（互动行为）是两个独立维度}，
+二者交叉才能得到“内容类型 $\times$ 表现类型”的完整画像——例如同为“Agent 教程”，有的进入头部高热、
+有的沉入长尾，差别往往不在选题而在制作与时机。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\textwidth]{figures/text/text_vs_interaction_crosstab.png}
+\caption{文本主题簇 $\times$ 互动行为簇（行归一化占比）}\label{fig:textcross}
+\end{figure}
+
+\textbf{小结。} 文本特征分析把标题/简介从“长度统计”升级为一条完整的分析线：文本单独即可较好预测高播放
+（AUC 0.86）、朴素贝叶斯验证了课程的文本分类经典结论、LDA 揭示“话题 vs 工具”的主题分化、判别词与提升度
+把“火不火”落到具体措辞、文本聚类与互动聚类的交叉说明内容与表现是两个维度。受限于本地无中文句向量/
+预训练语言模型，更深的语义特征（句向量、BERT 微调）留作后续方向。
 
 \subsection{湖仓 Gold 层的可解释挖掘表}
 除上述 sklearn 实验外，湖仓在 Gold 层用 Spark MLlib 与规则进一步沉淀了可被 SQL/看板直接消费的
@@ -858,6 +1203,151 @@ KMeans 对离群点敏感，与课程对其优缺点的讨论一致。
 \caption{Superset 看板：主题、弹幕与挖掘}\label{fig:dash2}
 \end{figure}
 
+\subsection{Python Seaborn 补充可视化}
+Superset 看板适合交互筛选和课堂展示，但它更偏“业务汇总”。为了把课程中的探索性数据分析方法真正落到
+本项目数据上，我进一步使用 Python 的 \texttt{pandas}、\texttt{matplotlib} 与 \texttt{seaborn}
+绘制静态分析图；复现脚本见报告目录下的 \verb|make_seaborn_figures.py|。这些图读取项目展示
+Notebook 导出的挖掘结果与弹幕清洗结果，补充解释变量关系、长尾分布、聚类结构、异常识别和弹幕行为，
+作用是为前文建模结果提供可解释的统计证据。
+
+\begin{lstlisting}[language=Python,caption={Seaborn 可视化脚本的核心接口}]
+sns.heatmap(corr, annot=True, fmt=".2f", cmap="rocket_r")
+sns.histplot(ml["view_count"], bins=20, kde=True)
+sns.scatterplot(data=ml, x="log_view_count",
+                y="interaction_per_10k_views",
+                hue="cluster_label", size="hot_score")
+sns.boxplot(data=ml, x="cluster_label", y="hot_score")
+sns.countplot(data=ml, y="anomaly_label")
+\end{lstlisting}
+
+\subsubsection{为什么画相关性热力图与播放量分布图}
+第一张图选择 Spearman 相关性热力图，是因为播放、点赞、收藏、投币等指标都明显右偏，普通 Pearson
+相关容易受爆款视频影响，而 Spearman 秩相关更能反映单调关系。图~\ref{fig:sb-corr} 显示播放量与
+点赞、收藏、分享、总互动量之间相关性很高，说明这些指标携带的信息大量重叠，因此前文回归任务中需要
+关注多重共线性，并使用对数变换、正则化和随机森林等方法提升稳健性。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.66\textwidth]{figures/seaborn/fig1_corr_heatmap.png}
+\caption{视频互动指标 Spearman 相关性热力图}\label{fig:sb-corr}
+\end{figure}
+
+第二张图画播放量直方图，是为了直接展示 B 站 AI 主题视频的长尾结构。图~\ref{fig:sb-view} 左侧的
+原始播放量集中在低值区间，少数爆款拉出很长的右尾；右侧的 \(\log(1+x)\) 变换后分布更平滑，更适合作为
+回归、聚类和可视化坐标。因此这张图解释了为什么本报告没有直接用原始播放量建模，而是大量使用对数指标。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{figures/seaborn/fig2_view_distribution.png}
+\caption{播放量偏态分布与对数变换效果对比}\label{fig:sb-view}
+\end{figure}
+
+\subsubsection{为什么画聚类散点图与热度箱线图}
+第三类图用于解释 KMeans 聚类是否有业务含义。图~\ref{fig:sb-cluster} 左侧把对数播放量、每万播放互动数、
+聚类标签和热度分放在同一张散点图中，可以看出“高播放头部内容”和“低播放高互动内容”并不是同一类视频；
+这正好支撑前文“头部爆款”和“潜力视频”应分开分析的结论。右侧箱线图比较不同聚类簇的
+\verb|hot_score| 分布，保留每个样本散点，是为了同时看到总体中位数和离群视频，避免只用均值掩盖差异。
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.52\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/seaborn/fig3_scatter_view_interaction.png}
+\caption{播放量与每万播放互动数}\end{subfigure}\hfill
+\begin{subfigure}{0.44\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/seaborn/fig4_box_hotscore_cluster.png}
+\caption{不同聚类簇热度分布}\end{subfigure}
+\caption{聚类结构与综合热度差异的 Seaborn 可视化}\label{fig:sb-cluster}
+\end{figure}
+
+\subsubsection{为什么画异常类型图与潜力分图}
+异常类型计数图（图~\ref{fig:sb-anomaly} 左）用于回答规则挖掘到底抓到了哪些样本：除常规视频外，
+“高播放低互动”“低播放高互动”“综合热视频”都有命中，说明数据中确实存在曝光与互动不匹配的内容。
+潜力分散点图（图~\ref{fig:sb-anomaly} 右）进一步把 \verb|hot_score| 和 \verb|potential_score|
+放在同一坐标系中，虚线以上代表潜力分高于当前热度，更适合被解释为“曝光不足但互动质量较高”的候选视频。
+这两张图的作用，是把前文的异常识别规则从表格结果转化为可视化证据。
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.42\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/seaborn/fig5_anomaly_count.png}
+\caption{异常类型命中数量}\end{subfigure}\hfill
+\begin{subfigure}{0.54\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/seaborn/fig8_hot_vs_potential.png}
+\caption{热度分与潜力分关系}\end{subfigure}
+\caption{异常识别与潜力视频发现的 Seaborn 可视化}\label{fig:sb-anomaly}
+\end{figure}
+
+\subsubsection{为什么画弹幕长度与进度分布图}
+最后补充弹幕侧的分布图，是因为弹幕不是普通评论，而是短文本、强时间绑定的互动事件。图~\ref{fig:sb-danmaku}
+左侧显示弹幕文本长度以短句为主，说明情感分析时需要适应短文本语义；右侧显示弹幕在视频进度上的分布，
+可以观察用户注意力和互动峰值。它解释了为什么本项目把弹幕作为独立事实表处理，而不是简单并入视频指标表。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{figures/seaborn/fig7_danmaku.png}
+\caption{弹幕事件文本长度与时间进度分布}\label{fig:sb-danmaku}
+\end{figure}
+
+综合来看，Superset 回答“结果如何展示给用户”，Seaborn 回答“为什么这些结果可信、变量之间是什么关系”。
+两者结合后，报告中的可视化不只停留在看板截图，而是同时覆盖了描述统计、建模解释和业务发现三个层次。
+
+%================= 与同类模板报告对比 =================
+\section{与同类课程报告的对比与改进}
+课程提供的优秀作业模板《哔哩哔哩美食圈数据浅析》（2020 年）是一份完成度很高的同类报告，它同样以
+B 站为对象、同样遵循“数据获取—存储—预处理—建模”的工作流，并用 VIF 诊断共线性、用岭回归预测播放量。
+本节以它为参照系，说明本报告在数据科学完整链路上的改进与扩展，并非否定模板，而是希望在同一选题脉络下
+把课程后半程（模型评估、分类、聚类、文本挖掘、可解释性）的知识点也落到实处。总体差异见表~\ref{tab:cmp}。
+
+\begin{table}[H]\centering\small
+\caption{本报告与《美食圈》模板报告在数据科学全流程上的对比}\label{tab:cmp}
+\begin{tabularx}{\textwidth}{l Y Y}
+\toprule
+环节 & 《美食圈》模板（2020） & 本报告 \\
+\midrule
+研究对象与规模 & 美食圈单频道、按“热度排序”取前 301 页，约 \textbf{6{,}000} 条视频、单一排序视角 &
+AI 主题 \textbf{62} 个分层关键词 $\times$ \textbf{5} 种排序模式，\textbf{42{,}135} 命中 /
+\textbf{9{,}842} 去重视频 / 约 \textbf{327 万}弹幕 \\
+数据采集 & requests + Selenium + BeautifulSoup 解析列表页 & 诊断 SPA 反爬根因，
+Playwright 渲染 DOM + 公开 API 两阶段；限速、双端点熔断、断点续爬 \\
+数据存储 & MySQL 单库（OLTP） & Bronze/Silver/Gold 数据湖仓（Iceberg+Spark+Trino+Superset），
+原始可追溯、存算分离、面向 OLAP \\
+预处理 & 缺失值（爬虫不存）、箱线图离群、Spearman、min--max/z-score、卡方离散化 &
+在上述基础上区分\textbf{结构性/文本/抓取失败}三类缺失、IQR+P99 双重离群规则与 winsor99 缩尾、
+$\log1p$ 变换、Cramér's V 等 \\
+有监督建模 & 仅\textbf{岭回归}一种，报告拟合优度 $R^2=0.916$ &
+回归\textbf{四模型}（线性/岭/Lasso/随机森林，$R^2$ 最高 0.949）+ 分类\textbf{五模型}
+（逻辑回归/KNN/决策树/朴素贝叶斯/随机森林，AUC 0.940） \\
+模型评估 & 单次拟合优度，无交叉验证 & \textbf{留出 + K 折交叉验证 + 灵敏度 + 阈值}四重评估，
+报告 $R^2$/RMSE/MAE 与 Accuracy/Precision/Recall/F1/AUC \\
+无监督与文本 & 无 & KMeans 聚类（肘部法+轮廓系数选 $k$）、规则异常/潜力挖掘、
+中文 RoBERTa \textbf{弹幕情感分析} \\
+可解释性 & 给出回归系数 & 随机森林特征重要性、岭迹/Lasso 系数路径，并把评分翻译为运营语言 \\
+可视化 & 静态 matplotlib 图 & Superset 交互看板 + Seaborn 探索性静态图，覆盖描述统计与建模解释 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{改进的实质：从“描述性分析”走向“预测性分析”}
+课程把数据分析分为描述性、预测性与规范性三个层次。模板报告主要停留在\textbf{描述性分析}（统计分布、
+相关系数）并辅以一个岭回归模型；本报告在保留完整描述性分析的同时，系统补齐了\textbf{预测性分析}：
+不仅预测播放量（回归），还预测“一个视频会不会成为高播放视频”（分类），并通过潜力评分、异常识别给出
+偏向\textbf{规范性分析}的运营建议（哪些视频值得加权推荐）。这条从“发生了什么”到“将来可能发生什么”
+再到“应该怎么做”的递进，正是课程强调的分析层次进阶。
+
+\subsection{方法论层面的三点关键改进}
+\begin{enumerate}
+  \item \textbf{用扩大召回替代单一排序，缓解抽样偏差。} 模板按单一“热度排序”取前 301 页，样本天然偏向
+  头部，难免低估长尾。本报告认识到 B 站\emph{单词单排序的可翻页深度有限}（通常不多于 1000 条），
+  改用多关键词 + 五排序模式按 BV 去重合并，使样本同时覆盖“最热、最新、最具互动、最受珍藏”，
+  显著降低单一排序视角的系统性偏差。
+  \item \textbf{把共线性从“选模型的理由”升级为“可量化、可对比的处理过程”。} 模板用 VIF 发现共线性后
+  直接选择岭回归；本报告同样用 VIF（最高约 \textbf{14.0}）诊断，但进一步对比了普通最小二乘、Ridge、
+  Lasso 与随机森林，并用岭迹图、Lasso 系数路径展示正则化如何收缩系数（课程 11.9），用交叉验证证明
+  结论不依赖单次划分。
+  \item \textbf{补齐模型评估与误差观念。} 模板以拟合优度 0.916 作为结论；本报告强调\textbf{拟合优度高不等于
+  模型可信}：通过 K 折交叉验证（随机森林回归 $R^2=0.9493\pm0.0014$）确认稳定性，通过阈值灵敏度说明
+  “类别不平衡时不能只看准确率，要同时看 AUC 与 F1”。这与课程“模型评估”一章的核心训诫一致。
+\end{enumerate}
+
+\noindent 需要说明的是，模板报告的简洁也有其价值：单库、单模型在 6{,}000 条规模下足够清晰，工程复杂度低。
+本报告的湖仓与多模型方案是为了适配\textbf{百万级弹幕、多源异构、以多维聚合为主}的数据特性而做的针对性
+升级，二者并非优劣关系，而是数据规模与分析目标不同导致的方法选择差异。
+
 %================= 7 结论 =================
 \section{结论与分析}
 综合上述分析，可得以下结论：
@@ -877,6 +1367,72 @@ KMeans 对离群点敏感，与课程对其优缺点的讨论一致。
   随机森林显著优于线性模型；朴素贝叶斯因条件独立假设被破坏而失效。这从实证角度印证了课程关于
   多重共线性、正则化、生成式 vs 判别式模型适用条件的论述。
 \end{enumerate}
+
+从整体上看，本项目最核心的发现是：B 站 AI 主题内容并不是简单地由“是否发布得早”“UP 主是否足够大”
+决定，而是由\textbf{曝光规模、互动质量、内容形态和用户反馈}共同塑造。播放量分布首先呈现典型的
+长尾结构（图~\ref{fig:conclusion-view}）：绝大多数视频位于中低播放区间，少数头部视频获得极高流量。
+这说明平均播放量并不能代表普通视频的真实处境，报告中使用中位数、分位数和对数尺度是必要的。如果只看
+均值，会高估普通 AI 主题视频的传播能力；如果只看爆款，又会忽略大量处于中腰部和长尾位置的知识型内容。
+因此，后续无论是创作者选题还是平台内容分析，都应把“头部爆款”和“长尾优质内容”分开讨论。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.88\textwidth]{figures/view_distribution.png}
+\caption{播放量长尾分布及对数变换后的形态}\label{fig:conclusion-view}
+\end{figure}
+
+进一步看，互动指标之间存在强相关关系。播放、点赞、收藏、投币、分享、总互动往往同步上升，说明它们
+共同反映了视频被用户认可和扩散的程度；但这些变量在建模中也会带来多重共线性。因此，普通线性回归虽然
+能够取得较高 \(R^2\)，但解释单个系数时必须谨慎。Ridge、Lasso 与随机森林在本项目中不是为了“堆模型”，
+而是分别对应三类实际问题：Ridge 用于缓解共线性、Lasso 用于筛选冗余变量、随机森林用于捕捉非线性和
+变量交互。特征重要性图（图~\ref{fig:conclusion-importance}）显示，收藏率、每万播放互动、评论率等
+质量型指标比单纯的文本长度或分 P 数更能解释高播放视频，这与“播放量由互动质量主导”的结论一致。
+
+\begin{figure}[H]\centering
+\begin{subfigure}{0.48\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/rf_importance.png}
+\caption{随机森林特征重要性}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/ridge_trace.png}
+\caption{Ridge 系数路径}\end{subfigure}
+\caption{模型解释性：互动质量特征与正则化系数变化}\label{fig:conclusion-importance}
+\end{figure}
+
+从创作者角度看，本项目的结果给出了三个比较直接的启示。第一，AI 知识类视频不能只追求“更大的标题”或
+“更宽泛的关键词”，还需要提高收藏、评论、弹幕等深度互动，因为这些指标更接近用户真实认可。第二，
+“低播放高互动”的视频值得重点复盘：这类视频可能没有获得足够初始曝光，但用户反馈质量较高，适合继续
+沿着同一选题做系列化内容。第三，争议型内容需要与高质量内容区分开来。高播放并不必然代表口碑好，
+高弹幕或高评论也可能来自争议、吐槽或负面情绪，因此报告中引入弹幕情感和异常识别，正是为了避免把
+所有互动都简单等同于正向价值。
+
+从平台或运营角度看，潜力评分和异常识别提供了比排行榜更细的观察视角。传统 Top N 榜单通常只会重复展示
+已经获得大量曝光的头部视频，而潜力评分关注的是“互动质量排名高于曝光排名”的内容，可以辅助发现被低估
+的视频。阈值敏感性分析（图~\ref{fig:conclusion-threshold}）进一步说明，模型并没有一个放之四海而皆准
+的固定阈值：如果平台目标是尽可能发现潜力内容，可以适当降低阈值以提高召回；如果目标是减少误报、只筛出
+非常确定的爆款，则需要提高阈值并接受召回率下降。这个结果提醒我们，模型评价不能只看准确率，而要结合
+Precision、Recall、F1 与 AUC，根据业务目标选择合适的决策点。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\textwidth]{figures/threshold_sensitivity.png}
+\caption{高播放阈值变化下的分类指标敏感性}\label{fig:conclusion-threshold}
+\end{figure}
+
+从方法论角度看，本项目也体现了数据科学完整流程的重要性。前期如果只使用单一主题词和单一排序模式，
+样本规模会被搜索翻页上限压缩在约 1000 条以内，难以支撑后续建模和分层分析；正因为采用多主题、多排序
+模式扩展，才形成了 4.2 万条搜索命中和 9,842 个去重视频的分析基础。如果没有稳定爬虫和断点续爬，后续建模就会
+缺少可靠样本；如果没有 Bronze/Silver/Gold 分层，数据清洗、情感分析和挖掘结果就难以追溯；如果只做
+Dashboard 而不做统计检验，图表容易停留在展示层面；如果只做模型而不做可解释性分析，结论又难以转化为
+业务语言。因此，本报告最终形成的是一个闭环：爬虫负责获取现实数据，湖仓负责沉淀可复用数据资产，
+机器学习负责发现规律，可视化负责解释规律，最后再把规律回到创作者选题、平台推荐和内容治理等具体问题。
+这一闭环也正对应课程开篇的 DIKW 阶梯——原始爬虫记录是\textbf{数据（Data）}，经清洗与多维聚合后成为可
+回答具体问题的\textbf{信息（Information）}，回归、分类、聚类与情感分析提炼出的规律是\textbf{知识（Knowledge）}，
+而把知识落到“扶持潜力视频、治理争议内容”的决策，则是迈向\textbf{智慧（Wisdom）}的尝试。
+
+不过，也需要强调本研究的边界。当前数据主要是一个时间截面的观察结果，不能直接推出“某个因素导致播放量
+增长”的因果结论；文本侧虽已用 TF--IDF、LDA 主题与判别词把标题/简介挖掘到位（文本单独识别高播放
+AUC 达 0.86），但更深的语义表示（中文句向量、BERT 微调）受限于本地算力仍留作后续。
+因此，本文的结论更适合被理解为\textbf{基于公开数据的探索性发现和建模证据}，而不是最终的因果判断。
+后续若能增加多时间点快照、UP 主历史画像、封面图像特征和更细的弹幕语义特征，就可以进一步从“解释当前
+热度”走向“预测未来增长”和“识别内容质量”。
 
 以 AI 主题为切口，本研究方法可推广到 B 站其它兴趣圈层（游戏、知识、影视等），为观察网络内容
 生态、辅助创作者选题与平台决策提供了一套可复用的“采集—湖仓—建模—可视化”流程。
@@ -900,7 +1456,13 @@ KMeans 对离群点敏感，与课程对其优缺点的讨论一致。
   \item 弹幕情感：\verb|jobs/spark/03_danmaku_sentiment.py|（RoBERTa）。
   \item \textbf{本报告监督学习实验}：\verb|数据科学导论报告/report/run_experiments.py|，
   依赖 scikit-learn，运行后在 \verb|figures/| 生成全部图表、在同目录生成
-  \verb|metrics.json| 与各指标 CSV，结果可一键复现。
+  \verb|metrics.json| 与各指标 CSV，结果可一键复现；新增增强实验还会输出五类补充 CSV，用于复查
+  多重共线性、类别不平衡、聚类可分性、集成模型和文本特征增量。
+  \item \textbf{文本特征分析}：\verb|数据科学导论报告/report/text_analysis.py|，依赖
+  scikit-learn、jieba、wordcloud，读取 \verb|data/videos.csv| 文本字段并复用 Gold 层情感，输出
+  \verb|text_input_comparison.csv|、\verb|text_model_comparison.csv|、\verb|text_topic_lda.csv|、
+  \verb|title_keyword_lift.csv|、\verb|text_cluster_vs_interaction.csv| 及 \verb|figures/text/| 下的
+  全部图（TF--IDF / LDA 主题 / 判别词 / 词云 / 文本聚类交叉表），可一键复现。
 \end{itemize}
 
 \begin{lstlisting}[language=Python,caption={监督学习实验核心流程（节选）},label={lst:ml}]
@@ -915,11 +1477,5 @@ for name, model in {"线性":LinearRegression(), "岭":Ridge(1.0),
 # 分类：识别高播放视频（前 25%），对比五种模型，输出 acc/precision/recall/F1/AUC
 y = (df["view_count"] >= df["view_count"].quantile(0.75)).astype(int)
 \end{lstlisting}
-
-\section*{数据来源说明}
-\addcontentsline{toc}{section}{数据来源说明}
-全部数据来自哔哩哔哩公开搜索页与公开 API（\url{https://www.bilibili.com/}、
-\verb|api.bilibili.com/x/web-interface/view|、\verb|api.bilibili.com/x/v1/dm/list.so|），
-采集时间为 2026 年 6 月初，仅用于课程学习研究，用户标识均以哈希形式保留。
 
 \end{document}

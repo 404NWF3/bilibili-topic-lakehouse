@@ -26,20 +26,26 @@ import matplotlib.pyplot as plt
 from sklearn.model_selection import (
     train_test_split, cross_val_score, KFold, StratifiedKFold, validation_curve,
 )
-from sklearn.linear_model import LinearRegression, Ridge, Lasso, LogisticRegression
+from sklearn.linear_model import LinearRegression, Ridge, Lasso, ElasticNet, LogisticRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
-from sklearn.neighbors import KNeighborsClassifier
+from sklearn.neighbors import KNeighborsClassifier, NearestNeighbors
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.naive_bayes import GaussianNB
-from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier
-from sklearn.cluster import KMeans
+from sklearn.ensemble import (
+    RandomForestRegressor, RandomForestClassifier,
+    GradientBoostingClassifier, HistGradientBoostingClassifier,
+)
+from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering
 from sklearn.decomposition import PCA
+from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import (
     r2_score, mean_squared_error, mean_absolute_error,
     accuracy_score, precision_score, recall_score, f1_score, roc_auc_score,
     confusion_matrix, roc_curve, silhouette_score,
+    calinski_harabasz_score, davies_bouldin_score,
 )
+from scipy.sparse import hstack
 
 warnings.filterwarnings("ignore")
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei"]
@@ -51,15 +57,22 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 FIG = HERE / "figures"
 FIG.mkdir(exist_ok=True)
-VIDEOS = ROOT / "bilibili-scrapper" / "bilibili_output" / "ai-topic" / "videos.csv"
+VIDEO_CANDIDATES = [
+    ROOT / "bilibili-scrapper" / "bilibili_output" / "ai-topic" / "videos.csv",
+    ROOT / "data" / "videos.csv",
+]
+DEMO_VIDEOS = ROOT / "notebook_demo_output" / "ml_mining_demo.csv"
 
 RANDOM_STATE = 42
 metrics: dict[str, object] = {}
 
 
 def load_videos() -> pd.DataFrame:
-    df = pd.read_csv(VIDEOS, encoding="utf-8-sig", low_memory=False)
-    df = df[df["detail_status"] == "success"].copy()
+    source = next((p for p in VIDEO_CANDIDATES if p.exists()), DEMO_VIDEOS)
+    print("数据源:", source)
+    df = pd.read_csv(source, encoding="utf-8-sig", low_memory=False)
+    if "detail_status" in df.columns:
+        df = df[df["detail_status"] == "success"].copy()
     count_cols = ["view_count", "danmaku_count", "reply_count", "like_count",
                   "coin_count", "favorite_count", "share_count", "search_hit_count"]
     for c in count_cols:
@@ -84,8 +97,14 @@ def load_videos() -> pd.DataFrame:
         except Exception:
             return 1
     df["page_count"] = df.get("pages_json", "").apply(n_pages)
-    df["query_keyword_count"] = df.get("query_keywords", "").fillna("").astype(str).apply(
-        lambda s: len([t for t in s.split(";") if t.strip()]))
+    if "query_keywords" in df.columns:
+        query_series = df["query_keywords"]
+    elif "query_keyword" in df.columns:
+        query_series = df["query_keyword"]
+    else:
+        query_series = pd.Series("", index=df.index)
+    df["query_keyword_count"] = query_series.fillna("").astype(str).apply(
+        lambda s: max(1, len([t for t in s.replace("，", ";").split(";") if t.strip()])))
     for c in ["view_count", "danmaku_count", "reply_count", "like_count",
               "coin_count", "favorite_count", "share_count", "total_interaction_count"]:
         df[f"log_{c}"] = np.log1p(df[c])
@@ -124,7 +143,7 @@ def eda(df: pd.DataFrame) -> None:
                 "log_share_count"]
     fig, ax = plt.subplots(figsize=(10, 4.5))
     ax.boxplot([df[c] for c in box_cols],
-               labels=["播放", "点赞", "投币", "收藏", "评论", "弹幕", "分享"],
+               tick_labels=["播放", "点赞", "投币", "收藏", "评论", "弹幕", "分享"],
                showfliers=True)
     ax.set_title("各计数指标 log1p 后的箱线图")
     ax.set_ylabel("log1p(count)")
@@ -499,10 +518,10 @@ def cv_analysis(df: pd.DataFrame) -> None:
                                       scoring="roc_auc")
                 for name, m in clf_models().items()}
     fig, ax = plt.subplots(1, 2, figsize=(12, 4.6))
-    ax[0].boxplot(list(reg_fold.values()), labels=list(reg_fold.keys()), showmeans=True)
+    ax[0].boxplot(list(reg_fold.values()), tick_labels=list(reg_fold.keys()), showmeans=True)
     ax[0].set_title("回归模型 10 折逐折 R²"); ax[0].set_ylabel("R²")
     ax[0].tick_params(axis="x", rotation=20)
-    ax[1].boxplot(list(clf_fold.values()), labels=list(clf_fold.keys()), showmeans=True)
+    ax[1].boxplot(list(clf_fold.values()), tick_labels=list(clf_fold.keys()), showmeans=True)
     ax[1].set_title("分类模型 10 折逐折 AUC"); ax[1].set_ylabel("AUC")
     ax[1].tick_params(axis="x", rotation=20)
     fig.tight_layout(); fig.savefig(FIG / "cv_fold_box.png"); plt.close(fig)
@@ -598,6 +617,313 @@ def sensitivity_analysis(df: pd.DataFrame) -> None:
     fig.tight_layout(); fig.savefig(FIG / "threshold_sensitivity.png"); plt.close(fig)
 
 
+# ----------------------------------------------------------------------------
+# 增强实验一：多重共线性处理与 Elastic Net 对比
+# ----------------------------------------------------------------------------
+def multicollinearity_protocol(df: pd.DataFrame) -> None:
+    X_all = df[REG_FEATS].replace([np.inf, -np.inf], np.nan).fillna(0)
+    y = df["log_view_count"].values
+    vif = pd.read_csv(HERE / "vif.csv")
+    low_vif_count_feats = vif.loc[vif["VIF"] <= 10, "feature"].tolist()
+    selected_feats = low_vif_count_feats + ["title_len", "page_count"]
+    if len(selected_feats) < 3:
+        selected_feats = ["log_reply_count", "log_danmaku_count", "log_share_count",
+                          "title_len", "page_count"]
+    X_vif = df[selected_feats].replace([np.inf, -np.inf], np.nan).fillna(0)
+
+    Xtr_all, Xte_all, ytr, yte = train_test_split(
+        X_all, y, test_size=0.3, random_state=RANDOM_STATE)
+    Xtr_vif, Xte_vif, _, _ = train_test_split(
+        X_vif, y, test_size=0.3, random_state=RANDOM_STATE)
+    kf = KFold(5, shuffle=True, random_state=RANDOM_STATE)
+    models = [
+        ("线性回归(全特征)", X_all, Xtr_all, Xte_all,
+         Pipeline([("sc", StandardScaler()), ("m", LinearRegression())])),
+        ("线性回归(VIF<=10)", X_vif, Xtr_vif, Xte_vif,
+         Pipeline([("sc", StandardScaler()), ("m", LinearRegression())])),
+        ("Ridge(L2)", X_all, Xtr_all, Xte_all,
+         Pipeline([("sc", StandardScaler()), ("m", Ridge(alpha=1.0))])),
+        ("Lasso(L1)", X_all, Xtr_all, Xte_all,
+         Pipeline([("sc", StandardScaler()), ("m", Lasso(alpha=0.01))])),
+        ("Elastic Net", X_all, Xtr_all, Xte_all,
+         Pipeline([("sc", StandardScaler()), ("m", ElasticNet(alpha=0.01, l1_ratio=0.5))])),
+    ]
+    rows = []
+    for name, X_src, Xtr, Xte, model in models:
+        model.fit(Xtr, ytr)
+        pred = model.predict(Xte)
+        cv = cross_val_score(model, X_src, y, cv=kf, scoring="r2")
+        rows.append({
+            "model": name,
+            "features": ",".join(X_src.columns),
+            "R2_test": round(r2_score(yte, pred), 4),
+            "RMSE_test": round(float(np.sqrt(mean_squared_error(yte, pred))), 4),
+            "MAE_test": round(mean_absolute_error(yte, pred), 4),
+            "R2_cv_mean": round(cv.mean(), 4),
+            "R2_cv_std": round(cv.std(), 4),
+        })
+    out = pd.DataFrame(rows)
+    out.to_csv(HERE / "multicollinearity_protocol.csv", index=False, encoding="utf-8-sig")
+    metrics["multicollinearity_protocol"] = out.to_dict("records")
+
+    alphas = np.logspace(-4, 0, 40)
+    scaler = StandardScaler()
+    Xs = scaler.fit_transform(X_all)
+    coef_rows = []
+    for alpha in alphas:
+        lasso = Lasso(alpha=alpha, max_iter=5000).fit(Xs, y)
+        coef_rows.append(lasso.coef_)
+    coef_path = np.array(coef_rows)
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    for j, feat in enumerate(REG_FEATS):
+        ax.plot(alphas, coef_path[:, j], label=feat)
+    ax.set_xscale("log")
+    ax.set_xlabel("Lasso alpha")
+    ax.set_ylabel("标准化系数")
+    ax.set_title("Lasso 系数路径：正则化与自动特征选择")
+    ax.legend(fontsize=7, ncol=2)
+    fig.tight_layout(); fig.savefig(FIG / "lasso_coef_path.png"); plt.close(fig)
+    print("\n=== 多重共线性处理 ===\n", out.to_string(index=False))
+
+
+def _classification_row(name: str, y_true, y_pred, proba) -> dict[str, object]:
+    return {
+        "model": name,
+        "accuracy": round(accuracy_score(y_true, y_pred), 4),
+        "precision": round(precision_score(y_true, y_pred), 4),
+        "recall": round(recall_score(y_true, y_pred), 4),
+        "f1": round(f1_score(y_true, y_pred), 4),
+        "auc": round(roc_auc_score(y_true, proba), 4),
+    }
+
+
+def simple_smote(X: np.ndarray, y: np.ndarray, random_state: int = RANDOM_STATE) -> tuple[np.ndarray, np.ndarray]:
+    """A small SMOTE implementation for numeric, already-scaled features."""
+    rng = np.random.default_rng(random_state)
+    minority = 1 if (y == 1).sum() < (y == 0).sum() else 0
+    majority = 1 - minority
+    X_min = X[y == minority]
+    X_maj = X[y == majority]
+    n_new = len(X_maj) - len(X_min)
+    if n_new <= 0 or len(X_min) < 2:
+        return X, y
+    k = min(6, len(X_min))
+    nn = NearestNeighbors(n_neighbors=k).fit(X_min)
+    neigh = nn.kneighbors(X_min, return_distance=False)
+    synth = []
+    for _ in range(n_new):
+        i = rng.integers(0, len(X_min))
+        choices = neigh[i][1:] if len(neigh[i]) > 1 else neigh[i]
+        j = rng.choice(choices)
+        gap = rng.random()
+        synth.append(X_min[i] + gap * (X_min[j] - X_min[i]))
+    X_syn = np.vstack([X, np.asarray(synth)])
+    y_syn = np.concatenate([y, np.full(n_new, minority)])
+    return X_syn, y_syn
+
+
+# ----------------------------------------------------------------------------
+# 增强实验二：类别不平衡处理
+# ----------------------------------------------------------------------------
+def imbalance_protocol(df: pd.DataFrame) -> None:
+    X, y = clf_xy(df, q=0.75)
+    Xtr, Xte, ytr, yte = train_test_split(
+        X, y, test_size=0.3, random_state=RANDOM_STATE, stratify=y)
+    rows = []
+    base = RandomForestClassifier(n_estimators=400, max_depth=16,
+                                  random_state=RANDOM_STATE, n_jobs=-1)
+    base.fit(Xtr, ytr)
+    rows.append(_classification_row("随机森林(基线)", yte, base.predict(Xte),
+                                    base.predict_proba(Xte)[:, 1]))
+
+    lr_bal = Pipeline([("sc", StandardScaler()),
+                       ("m", LogisticRegression(max_iter=2000, class_weight="balanced"))])
+    lr_bal.fit(Xtr, ytr)
+    rows.append(_classification_row("逻辑回归(class_weight)", yte, lr_bal.predict(Xte),
+                                    lr_bal.predict_proba(Xte)[:, 1]))
+
+    rf_bal = RandomForestClassifier(n_estimators=400, max_depth=16,
+                                    class_weight="balanced",
+                                    random_state=RANDOM_STATE, n_jobs=-1)
+    rf_bal.fit(Xtr, ytr)
+    rows.append(_classification_row("随机森林(class_weight)", yte, rf_bal.predict(Xte),
+                                    rf_bal.predict_proba(Xte)[:, 1]))
+
+    scaler = StandardScaler()
+    Xtr_s = scaler.fit_transform(Xtr)
+    Xte_s = scaler.transform(Xte)
+    Xtr_smote, ytr_smote = simple_smote(Xtr_s, ytr)
+    lr_smote = LogisticRegression(max_iter=2000)
+    lr_smote.fit(Xtr_smote, ytr_smote)
+    rows.append(_classification_row("逻辑回归(SMOTE)", yte, lr_smote.predict(Xte_s),
+                                    lr_smote.predict_proba(Xte_s)[:, 1]))
+    rf_smote = RandomForestClassifier(n_estimators=400, max_depth=16,
+                                      random_state=RANDOM_STATE, n_jobs=-1)
+    rf_smote.fit(Xtr_smote, ytr_smote)
+    rows.append(_classification_row("随机森林(SMOTE)", yte, rf_smote.predict(Xte_s),
+                                    rf_smote.predict_proba(Xte_s)[:, 1]))
+
+    out = pd.DataFrame(rows)
+    out.to_csv(HERE / "imbalance_strategy_metrics.csv", index=False, encoding="utf-8-sig")
+    metrics["imbalance_strategy_metrics"] = out.to_dict("records")
+    print("\n=== 类别不平衡处理 ===\n", out.to_string(index=False))
+
+
+# ----------------------------------------------------------------------------
+# 增强实验三：KMeans、DBSCAN、层次聚类客观对比
+# ----------------------------------------------------------------------------
+def clustering_protocol(df: pd.DataFrame) -> None:
+    feats = ["log_view_count", "log_like_count", "log_coin_count",
+             "log_favorite_count", "log_reply_count", "log_danmaku_count",
+             "interaction_per_10k_views", "like_rate", "coin_rate", "favorite_rate"]
+    X = df[feats].replace([np.inf, -np.inf], np.nan).fillna(0)
+    Xs = StandardScaler().fit_transform(X)
+    if len(Xs) > 4000:
+        rng = np.random.default_rng(RANDOM_STATE)
+        idx = rng.choice(len(Xs), size=4000, replace=False)
+        Xe = Xs[idx]
+    else:
+        Xe = Xs
+
+    rows = []
+    for k in range(2, 9):
+        km = KMeans(n_clusters=k, random_state=RANDOM_STATE, n_init=10).fit(Xe)
+        rows.append({
+            "model": f"KMeans(k={k})",
+            "clusters": k,
+            "noise_ratio": 0.0,
+            "silhouette": round(silhouette_score(Xe, km.labels_), 4),
+            "calinski_harabasz": round(calinski_harabasz_score(Xe, km.labels_), 2),
+            "davies_bouldin": round(davies_bouldin_score(Xe, km.labels_), 4),
+        })
+        ag = AgglomerativeClustering(n_clusters=k, linkage="ward").fit(Xe)
+        rows.append({
+            "model": f"层次聚类(k={k})",
+            "clusters": k,
+            "noise_ratio": 0.0,
+            "silhouette": round(silhouette_score(Xe, ag.labels_), 4),
+            "calinski_harabasz": round(calinski_harabasz_score(Xe, ag.labels_), 2),
+            "davies_bouldin": round(davies_bouldin_score(Xe, ag.labels_), 4),
+        })
+    for eps in [0.8, 1.0, 1.2, 1.5, 2.0]:
+        db = DBSCAN(eps=eps, min_samples=15).fit(Xe)
+        labels = db.labels_
+        valid = labels != -1
+        n_clusters = len(set(labels[valid]))
+        if n_clusters >= 2 and valid.sum() > 50:
+            sil = silhouette_score(Xe[valid], labels[valid])
+            ch = calinski_harabasz_score(Xe[valid], labels[valid])
+            dbi = davies_bouldin_score(Xe[valid], labels[valid])
+        else:
+            sil, ch, dbi = np.nan, np.nan, np.nan
+        rows.append({
+            "model": f"DBSCAN(eps={eps})",
+            "clusters": int(n_clusters),
+            "noise_ratio": round(float((labels == -1).mean()), 4),
+            "silhouette": round(float(sil), 4) if np.isfinite(sil) else np.nan,
+            "calinski_harabasz": round(float(ch), 2) if np.isfinite(ch) else np.nan,
+            "davies_bouldin": round(float(dbi), 4) if np.isfinite(dbi) else np.nan,
+        })
+
+    out = pd.DataFrame(rows)
+    out.to_csv(HERE / "clustering_model_comparison.csv", index=False, encoding="utf-8-sig")
+    metrics["clustering_model_comparison"] = out.to_dict("records")
+
+    plot_df = out[out["model"].str.contains("KMeans|层次聚类")].copy()
+    fig, ax = plt.subplots(figsize=(8.5, 4.8))
+    for prefix, color in [("KMeans", "#00a1d6"), ("层次聚类", "#fb7299")]:
+        sub = plot_df[plot_df["model"].str.startswith(prefix)]
+        ax.plot(sub["clusters"], sub["silhouette"], "o-", label=prefix, color=color)
+    ax.axhline(0.39, ls="--", lw=1, color="grey", label="0.39 参考线")
+    ax.set_xlabel("簇数 k")
+    ax.set_ylabel("silhouette")
+    ax.set_title("KMeans 与层次聚类的轮廓系数对比")
+    ax.legend()
+    fig.tight_layout(); fig.savefig(FIG / "clustering_model_compare.png"); plt.close(fig)
+    print("\n=== 聚类模型对比 ===\n", out.to_string(index=False))
+
+
+# ----------------------------------------------------------------------------
+# 增强实验四：树模型与集成方法、剪枝控制
+# ----------------------------------------------------------------------------
+def ensemble_protocol(df: pd.DataFrame) -> None:
+    X, y = clf_xy(df, q=0.75)
+    Xtr, Xte, ytr, yte = train_test_split(
+        X, y, test_size=0.3, random_state=RANDOM_STATE, stratify=y)
+    models = {
+        "浅层决策树(max_depth=4)": DecisionTreeClassifier(max_depth=4, min_samples_leaf=50,
+                                                     random_state=RANDOM_STATE),
+        "剪枝决策树(max_depth=6)": DecisionTreeClassifier(max_depth=6, min_samples_leaf=30,
+                                                     random_state=RANDOM_STATE),
+        "随机森林": RandomForestClassifier(n_estimators=400, max_depth=16,
+                                      min_samples_leaf=2,
+                                      random_state=RANDOM_STATE, n_jobs=-1),
+        "梯度提升树": GradientBoostingClassifier(n_estimators=180, learning_rate=0.05,
+                                            max_depth=3, min_samples_leaf=30,
+                                            random_state=RANDOM_STATE),
+        "HistGradientBoosting": HistGradientBoostingClassifier(max_iter=180,
+                                                           learning_rate=0.05,
+                                                           max_leaf_nodes=31,
+                                                           l2_regularization=0.1,
+                                                           random_state=RANDOM_STATE),
+    }
+    rows = []
+    for name, model in models.items():
+        model.fit(Xtr, ytr)
+        pred = model.predict(Xte)
+        if hasattr(model, "predict_proba"):
+            proba = model.predict_proba(Xte)[:, 1]
+        else:
+            proba = model.decision_function(Xte)
+        rows.append(_classification_row(name, yte, pred, proba))
+    out = pd.DataFrame(rows)
+    out.to_csv(HERE / "ensemble_model_metrics.csv", index=False, encoding="utf-8-sig")
+    metrics["ensemble_model_metrics"] = out.to_dict("records")
+    print("\n=== 树模型与集成方法 ===\n", out.to_string(index=False))
+
+
+# ----------------------------------------------------------------------------
+# 增强实验五：文本 TF-IDF 增量
+# ----------------------------------------------------------------------------
+def text_feature_protocol(df: pd.DataFrame) -> None:
+    y = (df["view_count"] >= df["view_count"].quantile(0.75)).astype(int).values
+    numeric = df[CLF_FEATS].replace([np.inf, -np.inf], np.nan).fillna(0)
+    text = (
+        df["title"].fillna("").astype(str)
+        + "。"
+        + df["description"].fillna("").astype(str)
+    )
+    idx = np.arange(len(df))
+    train_idx, test_idx = train_test_split(
+        idx, test_size=0.3, random_state=RANDOM_STATE, stratify=y)
+
+    scaler = StandardScaler()
+    Xn_train = scaler.fit_transform(numeric.iloc[train_idx])
+    Xn_test = scaler.transform(numeric.iloc[test_idx])
+    tfidf = TfidfVectorizer(analyzer="char", ngram_range=(2, 4),
+                            min_df=3, max_features=1200)
+    Xt_train = tfidf.fit_transform(text.iloc[train_idx])
+    Xt_test = tfidf.transform(text.iloc[test_idx])
+    ytr, yte = y[train_idx], y[test_idx]
+
+    experiments = [
+        ("仅数值特征", Xn_train, Xn_test),
+        ("仅标题/简介TF-IDF", Xt_train, Xt_test),
+        ("数值+文本TF-IDF", hstack([Xn_train, Xt_train]), hstack([Xn_test, Xt_test])),
+    ]
+    rows = []
+    for name, Xtr, Xte in experiments:
+        model = LogisticRegression(max_iter=2000, class_weight="balanced", solver="saga", n_jobs=-1)
+        model.fit(Xtr, ytr)
+        pred = model.predict(Xte)
+        proba = model.predict_proba(Xte)[:, 1]
+        rows.append(_classification_row(name, yte, pred, proba))
+    out = pd.DataFrame(rows)
+    out.to_csv(HERE / "text_feature_metrics.csv", index=False, encoding="utf-8-sig")
+    metrics["text_feature_metrics"] = out.to_dict("records")
+    print("\n=== 文本特征增量 ===\n", out.to_string(index=False))
+
+
 def main() -> None:
     df = load_videos()
     print("成功详情视频数:", len(df))
@@ -607,6 +933,11 @@ def main() -> None:
     clustering(df)
     cv_analysis(df)
     sensitivity_analysis(df)
+    multicollinearity_protocol(df)
+    imbalance_protocol(df)
+    clustering_protocol(df)
+    ensemble_protocol(df)
+    text_feature_protocol(df)
     (HERE / "metrics.json").write_text(
         json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
     print("\n图表与指标已写入:", FIG)

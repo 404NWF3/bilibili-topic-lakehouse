@@ -1,0 +1,6 @@
+﻿model,features,R2_test,RMSE_test,MAE_test,R2_cv_mean,R2_cv_std
+线性回归(全特征),"log_like_count,log_coin_count,log_favorite_count,log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",0.9298,0.868,0.6397,0.9306,0.0013
+线性回归(VIF<=10),"log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",0.8421,1.3016,0.9234,0.837,0.0065
+Ridge(L2),"log_like_count,log_coin_count,log_favorite_count,log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",0.9298,0.868,0.6397,0.9306,0.0013
+Lasso(L1),"log_like_count,log_coin_count,log_favorite_count,log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",0.9299,0.8674,0.6401,0.9298,0.0016
+Elastic Net,"log_like_count,log_coin_count,log_favorite_count,log_reply_count,log_danmaku_count,log_share_count,title_len,page_count",0.9299,0.867,0.6397,0.93,0.0015
